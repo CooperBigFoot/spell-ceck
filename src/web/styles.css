@@ -309,7 +309,7 @@ textarea {
   position: fixed;
   z-index: 1000;
   width: max-content;
-  max-width: 320px;
+  max-width: min(320px, calc(100vw - 24px));
   padding: 9px 11px;
   background-color: var(--ink);
   color: var(--surface-ivory);
@@ -659,15 +659,15 @@ textarea {
   margin-bottom: 0;
 }
 
-.paper-stage-kicker {
-  margin: 0 0 6px !important;
-  font-family: var(--font-mono) !important;
-  font-size: 0.76rem !important;
+.paper-section .paper-stage-kicker {
+  margin: 0 0 6px;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--teal-deep) !important;
-  line-height: 1.4 !important;
+  color: var(--teal-deep);
+  line-height: 1.4;
 }
 
 .paper-heading {
@@ -683,7 +683,7 @@ textarea {
 .inline-diff {
   display: inline-flex;
   align-items: baseline;
-  gap: 1px;
+  gap: 4px;
   padding: 0 6px;
   margin: 0 1px;
   border-radius: 4px;
@@ -799,12 +799,12 @@ textarea {
   color: var(--ink-muted);
 }
 
-.equation-caption {
-  margin: 12px 0 0 !important;
-  font-family: var(--font-serif) !important;
-  font-size: 0.95rem !important;
-  line-height: 1.6 !important;
-  color: var(--ink-muted) !important;
+.paper-section .equation-caption {
+  margin: 12px 0 0;
+  font-family: var(--font-serif);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--ink-muted);
   max-width: 64ch;
 }
 
@@ -1045,5 +1045,23 @@ textarea {
     flex: 1;
     padding: 8px 6px;
     font-size: 0.74rem;
+  }
+
+  .equation-block {
+    padding: 14px 10px 12px;
+  }
+
+  .equation-row {
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .equation-row math {
+    font-size: 0.84rem;
+  }
+
+  .equation-num {
+    align-self: flex-end;
   }
 }

@@ -214,8 +214,9 @@ export function Methodology() {
                 <mo>|</mo>
               </mrow>
             </math>
-            , adjusted for how much of the document is shielded and divided by
-            the expected character edits of that word&rsquo;s candidate typos:
+            , adjusted for spaces, punctuation, and other non-eligible
+            characters in the prose and divided by the expected character edits
+            of that word&rsquo;s candidate typos:
           </p>
 
           <div className="equation-block">
@@ -261,9 +262,9 @@ export function Methodology() {
             </div>
             <p className="equation-caption">
               Longer words have more keystrokes to slip on (with a modest
-              coverage factor for shielded spans and expected edits floored at
-              1), capped at 65% so no single long word turns into guaranteed
-              noise.
+              scaling factor for spaces, punctuation, and already-edited tokens,
+              and expected edits floored at 1), capped at 65% so no single long
+              word turns into guaranteed noise.
             </p>
           </div>
 

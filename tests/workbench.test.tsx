@@ -131,6 +131,13 @@ describe("spell-ceck web application", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
 
+    fireEvent.focus(firstToken);
+    fireEvent.click(firstToken);
+    fireEvent.mouseEnter(secondToken);
+    expect(screen.getByRole("tooltip").textContent).toBe(secondTooltipText);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+
     fireEvent.click(secondToken);
     expect(screen.getByRole("tooltip").textContent).toBe(secondTooltipText);
     fireEvent.pointerDown(document.body);

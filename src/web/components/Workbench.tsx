@@ -45,9 +45,6 @@ export function Workbench() {
   const [hoveredEditIndex, setHoveredEditIndex] = useState<number | null>(null);
   const [focusedEditIndex, setFocusedEditIndex] = useState<number | null>(null);
   const [pinnedEditIndex, setPinnedEditIndex] = useState<number | null>(null);
-  const [dismissedEditIndex, setDismissedEditIndex] = useState<number | null>(
-    null,
-  );
   const [tooltipPos, setTooltipPos] = useState<TooltipPosition | null>(null);
 
   const tooltipId = useId();
@@ -64,7 +61,6 @@ export function Workbench() {
     setHoveredEditIndex(null);
     setFocusedEditIndex(null);
     setPinnedEditIndex(null);
-    setDismissedEditIndex(null);
     setTooltipPos(null);
   }, []);
 
@@ -72,20 +68,8 @@ export function Workbench() {
     if (hideChanges) {
       return null;
     }
-    if (hoveredEditIndex !== null && hoveredEditIndex !== dismissedEditIndex) {
-      return hoveredEditIndex;
-    }
-    if (focusedEditIndex !== null && focusedEditIndex !== dismissedEditIndex) {
-      return focusedEditIndex;
-    }
-    return pinnedEditIndex;
-  }, [
-    hideChanges,
-    hoveredEditIndex,
-    focusedEditIndex,
-    pinnedEditIndex,
-    dismissedEditIndex,
-  ]);
+    return hoveredEditIndex ?? focusedEditIndex ?? pinnedEditIndex;
+  }, [hideChanges, hoveredEditIndex, focusedEditIndex, pinnedEditIndex]);
 
   const inspectedEdit =
     inspectedIndex !== null ? (result.edits[inspectedIndex] ?? null) : null;
@@ -156,8 +140,7 @@ export function Workbench() {
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setPinnedEditIndex(null);
-        setDismissedEditIndex(inspectedIndex);
+        clearInspection();
       }
     };
 
@@ -179,11 +162,9 @@ export function Workbench() {
 
   const handleTogglePin = (index: number) => {
     if (pinnedEditIndex === index) {
-      setPinnedEditIndex(null);
-      setDismissedEditIndex(index);
+      clearInspection();
     } else {
       setPinnedEditIndex(index);
-      setDismissedEditIndex(null);
       setHoveredEditIndex((prev) => (prev === index ? prev : null));
       setFocusedEditIndex((prev) => (prev === index ? prev : null));
     }
@@ -289,14 +270,12 @@ export function Workbench() {
           data-category={seg.edit.category}
           onMouseEnter={() => {
             setHoveredEditIndex(seg.index);
-            setDismissedEditIndex(null);
           }}
           onMouseLeave={() => {
             setHoveredEditIndex((prev) => (prev === seg.index ? null : prev));
           }}
           onFocus={() => {
             setFocusedEditIndex(seg.index);
-            setDismissedEditIndex(null);
           }}
           onBlur={() => {
             setFocusedEditIndex((prev) => (prev === seg.index ? null : prev));
@@ -306,9 +285,6 @@ export function Workbench() {
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
               handleTogglePin(seg.index);
-            } else if (e.key === "Escape") {
-              setPinnedEditIndex(null);
-              setDismissedEditIndex(seg.index);
             }
           }}
         >
