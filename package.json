@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@fontsource/jetbrains-mono": "^5.2.5",
+    "@fontsource/source-serif-4": "^6.0.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

@@ -1,4 +1,14 @@
-import { useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
+import { createPortal } from "react-dom";
 import {
   DEFAULT_PRESET,
   DEFAULT_TOGGLES,
@@ -9,6 +19,11 @@ import {
 } from "../../core";
 import type { EditSpan, FeatureToggles, PresetId } from "../../core";
 import { SAMPLE_PROMPTS } from "../examples";
+import {
+  computeTooltipPosition,
+  isAnchorInViewport,
+  type TooltipPosition,
+} from "../tooltipPosition";
 
 function formatOperationLabel(operation: EditSpan["operation"]): string {
   return operation.replace(/-/g, " ");
@@ -27,42 +42,173 @@ export function Workbench() {
   const [customizeOpen, setCustomizeOpen] = useState<boolean>(false);
   const [hideChanges, setHideChanges] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
-  const [activeEditIndex, setActiveEditIndex] = useState<number | null>(null);
+  const [hoveredEditIndex, setHoveredEditIndex] = useState<number | null>(null);
+  const [focusedEditIndex, setFocusedEditIndex] = useState<number | null>(null);
   const [pinnedEditIndex, setPinnedEditIndex] = useState<number | null>(null);
+  const [dismissedEditIndex, setDismissedEditIndex] = useState<number | null>(
+    null,
+  );
+  const [tooltipPos, setTooltipPos] = useState<TooltipPosition | null>(null);
+
+  const tooltipId = useId();
+  const outputRef = useRef<HTMLDivElement | null>(null);
+  const tooltipRef = useRef<HTMLSpanElement | null>(null);
+  const tokenRefs = useRef<Map<number, HTMLSpanElement>>(new Map());
 
   const result = useMemo(
     () => humanize(inputText, { level, seed, toggles }),
     [inputText, level, seed, toggles],
   );
 
-  const inspectedIndex = pinnedEditIndex ?? activeEditIndex;
+  const clearInspection = useCallback(() => {
+    setHoveredEditIndex(null);
+    setFocusedEditIndex(null);
+    setPinnedEditIndex(null);
+    setDismissedEditIndex(null);
+    setTooltipPos(null);
+  }, []);
+
+  const inspectedIndex = useMemo(() => {
+    if (hideChanges) {
+      return null;
+    }
+    if (hoveredEditIndex !== null && hoveredEditIndex !== dismissedEditIndex) {
+      return hoveredEditIndex;
+    }
+    if (focusedEditIndex !== null && focusedEditIndex !== dismissedEditIndex) {
+      return focusedEditIndex;
+    }
+    return pinnedEditIndex;
+  }, [
+    hideChanges,
+    hoveredEditIndex,
+    focusedEditIndex,
+    pinnedEditIndex,
+    dismissedEditIndex,
+  ]);
+
   const inspectedEdit =
     inspectedIndex !== null ? (result.edits[inspectedIndex] ?? null) : null;
+
+  const updateTooltipPosition = useCallback(() => {
+    if (inspectedIndex === null) {
+      return;
+    }
+    const anchorEl = tokenRefs.current.get(inspectedIndex);
+    const tooltipEl = tooltipRef.current;
+    if (!anchorEl || !tooltipEl) {
+      return;
+    }
+
+    const boundingRect = anchorEl.getBoundingClientRect();
+    if (
+      !isAnchorInViewport(boundingRect, window.innerWidth, window.innerHeight)
+    ) {
+      clearInspection();
+      return;
+    }
+
+    const clientRects = Array.from(anchorEl.getClientRects());
+    const tooltipRect = tooltipEl.getBoundingClientRect();
+    const tooltipWidth = tooltipRect.width || tooltipEl.offsetWidth || 280;
+    const tooltipHeight = tooltipRect.height || tooltipEl.offsetHeight || 68;
+    const outputRect = outputRef.current?.getBoundingClientRect();
+    const minTop =
+      outputRect && outputRect.height > 0 ? outputRect.top : undefined;
+
+    setTooltipPos(
+      computeTooltipPosition({
+        clientRects,
+        boundingRect,
+        tooltipWidth,
+        tooltipHeight,
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+        minTop,
+      }),
+    );
+  }, [inspectedIndex, clearInspection]);
+
+  useLayoutEffect(() => {
+    if (inspectedIndex === null || inspectedEdit === null) {
+      setTooltipPos(null);
+      return;
+    }
+    updateTooltipPosition();
+  }, [inspectedIndex, inspectedEdit, updateTooltipPosition]);
+
+  useEffect(() => {
+    if (inspectedIndex === null || inspectedEdit === null) {
+      return;
+    }
+
+    const handleReposition = () => {
+      updateTooltipPosition();
+    };
+
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Element && target.closest(".edit-token")) {
+        return;
+      }
+      clearInspection();
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setPinnedEditIndex(null);
+        setDismissedEditIndex(inspectedIndex);
+      }
+    };
+
+    window.addEventListener("scroll", handleReposition, {
+      capture: true,
+      passive: true,
+    });
+    window.addEventListener("resize", handleReposition);
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("scroll", handleReposition, { capture: true });
+      window.removeEventListener("resize", handleReposition);
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [inspectedIndex, inspectedEdit, updateTooltipPosition, clearInspection]);
+
+  const handleTogglePin = (index: number) => {
+    if (pinnedEditIndex === index) {
+      setPinnedEditIndex(null);
+      setDismissedEditIndex(index);
+    } else {
+      setPinnedEditIndex(index);
+      setDismissedEditIndex(null);
+      setHoveredEditIndex((prev) => (prev === index ? prev : null));
+      setFocusedEditIndex((prev) => (prev === index ? prev : null));
+    }
+  };
 
   const handleNextExample = () => {
     const nextIdx = (sampleIndex + 1) % SAMPLE_PROMPTS.length;
     setSampleIndex(nextIdx);
     setInputText(SAMPLE_PROMPTS[nextIdx]!.text);
-    setActiveEditIndex(null);
-    setPinnedEditIndex(null);
+    clearInspection();
   };
 
   const handleClear = () => {
     setInputText("");
-    setActiveEditIndex(null);
-    setPinnedEditIndex(null);
+    clearInspection();
   };
 
   const handleReroll = () => {
     setSeed((prev) => nextSeed(prev));
-    setActiveEditIndex(null);
-    setPinnedEditIndex(null);
+    clearInspection();
   };
 
   const handleToggleFeature = (key: keyof FeatureToggles) => {
     setToggles((prev) => ({ ...prev, [key]: !prev[key] }));
-    setActiveEditIndex(null);
-    setPinnedEditIndex(null);
+    clearInspection();
   };
 
   const handleCopy = async () => {
@@ -72,6 +218,14 @@ export function Workbench() {
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
       setCopied(false);
+    }
+  };
+
+  const setTokenRef = (index: number) => (node: HTMLSpanElement | null) => {
+    if (node) {
+      tokenRefs.current.set(index, node);
+    } else {
+      tokenRefs.current.delete(index);
     }
   };
 
@@ -127,53 +281,64 @@ export function Workbench() {
       return (
         <span
           key={seg.key}
+          ref={setTokenRef(seg.index)}
           role="button"
           tabIndex={0}
+          aria-describedby={isSelected ? tooltipId : undefined}
           className={`edit-token${isSelected ? " edit-token-active" : ""}`}
           data-category={seg.edit.category}
-          onMouseEnter={() => setActiveEditIndex(seg.index)}
-          onMouseLeave={() => setActiveEditIndex(null)}
-          onFocus={() => setActiveEditIndex(seg.index)}
-          onBlur={() => setActiveEditIndex(null)}
-          onClick={() =>
-            setPinnedEditIndex((prev) => (prev === seg.index ? null : seg.index))
-          }
+          onMouseEnter={() => {
+            setHoveredEditIndex(seg.index);
+            setDismissedEditIndex(null);
+          }}
+          onMouseLeave={() => {
+            setHoveredEditIndex((prev) => (prev === seg.index ? null : prev));
+          }}
+          onFocus={() => {
+            setFocusedEditIndex(seg.index);
+            setDismissedEditIndex(null);
+          }}
+          onBlur={() => {
+            setFocusedEditIndex((prev) => (prev === seg.index ? null : prev));
+          }}
+          onClick={() => handleTogglePin(seg.index)}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
-              setPinnedEditIndex((prev) =>
-                prev === seg.index ? null : seg.index,
-              );
+              handleTogglePin(seg.index);
             } else if (e.key === "Escape") {
               setPinnedEditIndex(null);
-              setActiveEditIndex(null);
+              setDismissedEditIndex(seg.index);
             }
           }}
         >
           {seg.edit.replacement}
-          {isSelected && (
-            <span className="edit-tooltip" role="tooltip">
-              <span className="edit-tooltip-diff">
-                <del>{seg.edit.original}</del>
-                <span aria-hidden="true"> → </span>
-                <ins>{seg.edit.replacement}</ins>
-              </span>
-              <span className="edit-tooltip-meta">
-                <span className={`badge badge-${seg.edit.attributionKind}`}>
-                  {seg.edit.attributionKind}
-                </span>{" "}
-                {formatOperationLabel(seg.edit.operation)} · {seg.edit.citation} · p=
-                {seg.edit.probability}
-              </span>
-            </span>
-          )}
         </span>
       );
     });
   };
 
+  const tooltipStyle = useMemo<CSSProperties | undefined>(() => {
+    if (!tooltipPos) {
+      return {
+        left: 0,
+        top: 0,
+        visibility: "hidden",
+      };
+    }
+    return {
+      left: `${tooltipPos.left}px`,
+      top: `${tooltipPos.top}px`,
+      maxWidth: `${tooltipPos.maxWidth}px`,
+      "--tooltip-arrow-left": `${tooltipPos.arrowLeft}px`,
+    } as CSSProperties;
+  }, [tooltipPos]);
+
   return (
-    <section className="workbench-wrapper" aria-label="Interactive reverse spell-check workbench">
+    <section
+      className="workbench-wrapper"
+      aria-label="Interactive reverse spell-check workbench"
+    >
       <div className="workbench-card">
         <div className="workbench-panes">
           <div className="pane pane-left">
@@ -183,7 +348,8 @@ export function Workbench() {
                   AI text
                 </label>
                 <span className="pane-meta" data-testid="word-count">
-                  {result.stats.wordCount} {result.stats.wordCount === 1 ? "word" : "words"}
+                  {result.stats.wordCount}{" "}
+                  {result.stats.wordCount === 1 ? "word" : "words"}
                 </span>
               </div>
               <div className="pane-actions">
@@ -228,8 +394,7 @@ export function Workbench() {
               value={inputText}
               onChange={(e) => {
                 setInputText(e.target.value);
-                setActiveEditIndex(null);
-                setPinnedEditIndex(null);
+                clearInspection();
               }}
               placeholder="Paste spotless AI prose here..."
               spellCheck={false}
@@ -250,8 +415,7 @@ export function Workbench() {
                   className={`btn-ghost${hideChanges ? " btn-ghost-active" : ""}`}
                   onClick={() => {
                     setHideChanges((prev) => !prev);
-                    setActiveEditIndex(null);
-                    setPinnedEditIndex(null);
+                    clearInspection();
                   }}
                   aria-pressed={hideChanges}
                 >
@@ -268,6 +432,7 @@ export function Workbench() {
             </div>
 
             <div
+              ref={outputRef}
               className="pane-output"
               data-testid="human-output"
               aria-live="polite"
@@ -275,24 +440,12 @@ export function Workbench() {
               {renderAnnotatedOutput()}
             </div>
 
-            <div className="inspector-bar" data-testid="provenance-bar">
-              {inspectedEdit ? (
-                <span>
-                  <strong>
-                    {inspectedEdit.original} → {inspectedEdit.replacement}
-                  </strong>{" "}
-                  · {formatOperationLabel(inspectedEdit.operation)} ·{" "}
-                  {inspectedEdit.citation} · p={inspectedEdit.probability}
-                </span>
-              ) : (
-                <span className="inspector-hint">
-                  {hideChanges
-                    ? "Changes hidden for clean reading."
-                    : result.edits.length > 0
-                      ? "Hover or click any squiggly edit to inspect its paper or heuristic provenance."
-                      : "No edits sampled at this seed and configuration."}
-                </span>
-              )}
+            <div className="pane-hint">
+              {hideChanges
+                ? "Changes hidden for clean reading."
+                : result.edits.length > 0
+                  ? "Hover, focus, or click any squiggly edit to inspect its provenance."
+                  : "No edits sampled at this seed and configuration."}
             </div>
           </div>
         </div>
@@ -316,8 +469,7 @@ export function Workbench() {
                     className={`preset-btn${isActive ? " preset-btn-active" : ""}`}
                     onClick={() => {
                       setLevel(presetId);
-                      setActiveEditIndex(null);
-                      setPinnedEditIndex(null);
+                      clearInspection();
                     }}
                     title={preset.shortDescription}
                   >
@@ -398,6 +550,33 @@ export function Workbench() {
         <span aria-hidden="true">·</span>
         <span>Your text stays in your browser.</span>
       </p>
+
+      {inspectedEdit &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <span
+            id={tooltipId}
+            ref={tooltipRef}
+            className="edit-tooltip"
+            data-placement={tooltipPos?.placement ?? "top"}
+            role="tooltip"
+            style={tooltipStyle}
+          >
+            <span className="edit-tooltip-diff">
+              <del>{inspectedEdit.original}</del>
+              <span aria-hidden="true"> → </span>
+              <ins>{inspectedEdit.replacement}</ins>
+            </span>
+            <span className="edit-tooltip-meta">
+              <span className={`badge badge-${inspectedEdit.attributionKind}`}>
+                {inspectedEdit.attributionKind}
+              </span>{" "}
+              {formatOperationLabel(inspectedEdit.operation)} ·{" "}
+              {inspectedEdit.citation} · p={inspectedEdit.probability}
+            </span>
+          </span>,
+          document.body,
+        )}
     </section>
   );
 }

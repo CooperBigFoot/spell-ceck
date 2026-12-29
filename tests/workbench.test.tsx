@@ -66,23 +66,111 @@ describe("spell-ceck web application", () => {
     expect(screen.getByTestId("human-output")).toHaveTextContent(sampleInput);
   });
 
-  it("supports cycling examples, hiding changes, and inspecting provenance tooltips", () => {
+  it("renders a portal tooltip with aria-describedby without duplicating provenance in a bottom bar", () => {
     render(<App />);
 
     const outputPane = screen.getByTestId("human-output");
     const editButtons = outputPane.querySelectorAll(".edit-token");
-    expect(editButtons.length).toBeGreaterThan(0);
+    expect(editButtons.length).toBeGreaterThan(1);
+    expect(screen.queryByTestId("provenance-bar")).not.toBeInTheDocument();
 
-    fireEvent.click(editButtons[0]!);
+    const firstToken = editButtons[0] as HTMLElement;
+    fireEvent.mouseEnter(firstToken);
+
+    const tooltip = screen.getByRole("tooltip");
+    expect(tooltip).toBeInTheDocument();
+    expect(tooltip.parentElement).toBe(document.body);
+    expect(firstToken.contains(tooltip)).toBe(false);
+    expect(firstToken).toHaveAttribute("aria-describedby", tooltip.id);
+    expect(tooltip.textContent).toMatch(/p=/);
+
+    fireEvent.mouseLeave(firstToken);
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    expect(firstToken).not.toHaveAttribute("aria-describedby");
+  });
+
+  it("previews hovered or focused edits over a pinned edit and supports click-again, outside click, Escape, and Hide changes dismissal", () => {
+    render(<App />);
+
+    const outputPane = screen.getByTestId("human-output");
+    const editButtons = outputPane.querySelectorAll(".edit-token");
+    expect(editButtons.length).toBeGreaterThan(1);
+
+    const firstToken = editButtons[0] as HTMLElement;
+    const secondToken = editButtons[1] as HTMLElement;
+
+    fireEvent.mouseEnter(firstToken);
+    fireEvent.focus(firstToken);
+    fireEvent.click(firstToken);
+    const firstTooltipText = screen.getByRole("tooltip").textContent;
+    expect(firstToken).toHaveAttribute("aria-describedby");
+
+    fireEvent.mouseLeave(firstToken);
+    expect(screen.getByRole("tooltip").textContent).toBe(firstTooltipText);
+
+    fireEvent.mouseEnter(secondToken);
+    const secondTooltipText = screen.getByRole("tooltip").textContent;
+    expect(secondTooltipText).not.toBe(firstTooltipText);
+    expect(secondToken).toHaveAttribute("aria-describedby");
+    expect(firstToken).not.toHaveAttribute("aria-describedby");
+
+    fireEvent.mouseLeave(secondToken);
+    expect(screen.getByRole("tooltip").textContent).toBe(firstTooltipText);
+
+    fireEvent.mouseEnter(firstToken);
+    fireEvent.click(firstToken);
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+
+    fireEvent.mouseLeave(firstToken);
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+
+    fireEvent.mouseEnter(firstToken);
+    expect(screen.getByRole("tooltip").textContent).toBe(firstTooltipText);
+
+    fireEvent.click(firstToken);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+
+    fireEvent.click(secondToken);
+    expect(screen.getByRole("tooltip").textContent).toBe(secondTooltipText);
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+
+    fireEvent.click(firstToken);
     expect(screen.getByRole("tooltip")).toBeInTheDocument();
-    expect(screen.getByTestId("provenance-bar").textContent).toMatch(/p=/);
-
     fireEvent.click(screen.getByRole("button", { name: "Hide changes" }));
     expect(outputPane.querySelectorAll(".edit-token").length).toBe(0);
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
 
     const textarea = screen.getByLabelText("AI text") as HTMLTextAreaElement;
     const firstExample = textarea.value;
     fireEvent.click(screen.getByRole("button", { name: "Try another example" }));
     expect(textarea.value).not.toBe(firstExample);
+  });
+
+  it("renders Methodology as an editorial mini-paper with native MathML equations, live corpus stats, and numbered references", () => {
+    const { container } = render(<App />);
+
+    const methodology = container.querySelector("#methodology");
+    expect(methodology).not.toBeNull();
+    expect(methodology!.querySelectorAll(".paper-card").length).toBe(0);
+    expect(methodology!.querySelectorAll(".callout-box").length).toBe(0);
+
+    const mathNodes = methodology!.querySelectorAll("math");
+    expect(mathNodes.length).toBeGreaterThanOrEqual(4);
+
+    expect(methodology!.textContent).toMatch(/Stage 0/i);
+    expect(methodology!.textContent).toMatch(/formatting heuristics/i);
+    expect(methodology!.textContent).toMatch(/punctuation heuristics/i);
+    expect(methodology!.textContent).toMatch(/scripts\/build-corpus\.py/i);
+    expect(methodology!.textContent).toMatch(/3\.3%/);
+
+    const refItems = methodology!.querySelectorAll(".paper-references li");
+    expect(refItems.length).toBe(5);
+    expect(refItems[0]!.textContent).toMatch(/Kobak, González-Márquez/i);
+    expect(refItems[1]!.textContent).toMatch(/Lunsford & Lunsford/i);
+    expect(refItems[2]!.textContent).toMatch(/Dhakal, Feit, Kristensson/i);
+    expect(refItems[3]!.textContent).toMatch(/Hagiwara & Mita/i);
+    expect(refItems[4]!.textContent).toMatch(/Kukich/i);
   });
 });
