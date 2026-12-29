@@ -142,16 +142,19 @@ describe("Stage 4 spelling typo generation", () => {
     expect(zeroEditSeeds).toBeGreaterThan(35);
   });
 
-  it("does not split contraction suffixes like we're or don't into standalone Stage 4 typo targets", () => {
+  it("does not split straight or curly-apostrophe contractions into standalone Stage 4 typo targets", () => {
     const prose = Array.from(
       { length: 80 },
-      () => "We're sure they're happy, you've seen it's working, and don't worry.",
+      () =>
+        "We're sure they're happy, you've seen it's working, and don't worry. We\u2019re sure they\u2019re ready, you\u2019ve seen it\u2019s fine, and don\u2019t panic.",
     ).join(" ");
     const spans = segmentProse(prose);
-    const edits = collectSpellingEdits(spans, createRng(42), 0.05, [], MINI_CORPUS);
+    const edits = collectSpellingEdits(spans, createRng(42), 0.08, [], MINI_CORPUS);
 
     for (const edit of edits) {
-      expect(["re", "ve", "ll", "nt"]).not.toContain(edit.original.toLowerCase());
+      expect(["we", "they", "you", "it", "don", "re", "ve", "ll", "nt"]).not.toContain(
+        edit.original.toLowerCase(),
+      );
     }
   });
 });

@@ -33,28 +33,28 @@ const INTRO_PHRASES = [
 ];
 
 const INTRO_COMMA_RE = new RegExp(
-  `(?:^|(?<=[.!?\\n]\\s*))(${INTRO_PHRASES.join("|")})(,)(?=\\s+[A-Za-z])`,
+  `(?:^|(?<=[.!?\\n][ \\t]*))(${INTRO_PHRASES.join("|")})(,)(?=[ \\t]+[A-Za-z])`,
   "g",
 );
 
-const COMPOUND_COMMA_RE = /(,)(\s+(?:and|but|so|yet)\s+[A-Za-z])/g;
+const COMPOUND_COMMA_RE = /(,)([ \t]+(?:and|but|so|yet)[ \t]+[A-Za-z])/g;
 
-const NONRESTRICTIVE_COMMA_RE = /(,)(\s+(?:which|who)\s+[^,.;!?\n]{4,60},)/g;
+const NONRESTRICTIVE_COMMA_RE = /(,)([ \t]+(?:which|who)[ \t]+[^,.;!?\n]{4,60},)/g;
 
 const CONTRACTION_RE =
-  /\b(don't|doesn't|didn't|can't|won't|isn't|aren't|wasn't|weren't|haven't|hasn't|hadn't|wouldn't|couldn't|shouldn't|it's|that's|there's|here's|what's|let's|you're|we're|they're|I'm|I've|we've|you've|they've)\b/gi;
+  /\b(don['\u2019]t|doesn['\u2019]t|didn['\u2019]t|can['\u2019]t|won['\u2019]t|isn['\u2019]t|aren['\u2019]t|wasn['\u2019]t|weren['\u2019]t|haven['\u2019]t|hasn['\u2019]t|hadn['\u2019]t|wouldn['\u2019]t|couldn['\u2019]t|shouldn['\u2019]t|it['\u2019]s|that['\u2019]s|there['\u2019]s|here['\u2019]s|what['\u2019]s|let['\u2019]s|you['\u2019]re|we['\u2019]re|they['\u2019]re|I['\u2019]m|I['\u2019]ve|we['\u2019]ve|you['\u2019]ve|they['\u2019]ve)\b/gi;
 
 const HYPHEN_COMPOUND_RE =
   /\b(well-known|real-time|open-source|client-side|server-side|end-to-end|high-level|low-level|long-term|short-term|built-in|up-to-date|fast-paced|user-friendly|production-ready|zero-dependency|peer-reviewed|self-hosted|side-by-side|one-click|full-stack|first-class|hands-on|large-scale|fine-tuned|word-level|character-level|cross-platform|out-of-the-box)\b/gi;
 
 const COMMA_SPLICE_RE =
-  /([a-z]{3,})(\.\s+)(It|We|This|They|You|That|There|He|She|However)\b/g;
+  /([a-z]{3,})(\.[ \t]+)(It|We|This|They|You|That|There|He|She|However)\b/g;
 
-const UNNECESSARY_COMMA_RE = /\b([a-z]{5,})(\s+)(because|that)\b/g;
+const UNNECESSARY_COMMA_RE = /\b([a-z]{5,})([ \t]+)(because|that)\b/g;
 
-const SEMICOLON_RE = /(;)(\s+[a-z])/g;
+const SEMICOLON_RE = /(;)([ \t]+[a-z])/g;
 
-const COLON_SLIP_RE = /(:)(\s+)([a-z][a-z]{3,})/g;
+const COLON_SLIP_RE = /(:)([ \t]+)([a-z][a-z]{3,})/g;
 
 function overlapsLocked(
   start: number,
@@ -122,7 +122,7 @@ export function collectPunctuationEdits(
           continue;
         }
         const original = match[0];
-        const replacement = original.replace("'", "");
+        const replacement = original.replace(/['\u2019]/g, "");
         const start = span.start + match.index;
         tryPush({
           origStart: start,

@@ -136,4 +136,18 @@ describe("Stage 0 structure-aware prose shield", () => {
     expect(mut).toContain("input/output");
     expect(mut).toContain("24/7");
   });
+
+  it("protects parenthesized bare URLs and Markdown link targets while trimming unbalanced outer parens", () => {
+    const doc =
+      "See https://en.wikipedia.org/wiki/Python_(meticulous) and (visit https://example.com/delve/docs) plus [the guide](https://example.com/foo_(bar)/meticulous/delve).";
+    const prot = protectedTexts(doc);
+    const mut = mutableText(doc);
+
+    expect(prot).toContain("https://en.wikipedia.org/wiki/Python_(meticulous)");
+    expect(prot).toContain("https://example.com/delve/docs");
+    expect(prot.some((p) => p.includes("https://example.com/foo_(bar)/meticulous/delve"))).toBe(true);
+    expect(mut).toContain("the guide");
+    expect(mut).not.toContain("meticulous");
+    expect(mut).not.toContain("delve");
+  });
 });

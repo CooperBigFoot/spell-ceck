@@ -39,4 +39,28 @@ describe("Stage 2 suboptimal punctuation and micro-grammar", () => {
       expect(edit.citation).not.toContain("Lunsford");
     }
   });
+
+  it("never matches across paragraph breaks or newlines and handles curly-apostrophe contractions", () => {
+    const multiParagraph = [
+      "We shipped the open-source developer toolkit.",
+      "",
+      "It works well right away.",
+      "",
+      "However, building a truly seamless experience isn\u2019t easy.",
+      "Next step:",
+      "deploy the release.",
+    ].join("\n");
+    const spans = segmentProse(multiParagraph);
+    const edits = collectPunctuationEdits(spans, createRng(8), 10.0, 1.0, []);
+
+    for (const edit of edits) {
+      expect(edit.original).not.toContain("\n");
+      expect(edit.replacement).not.toContain("\n");
+    }
+    const curlyContraction = edits.find(
+      (e) => e.operation === "dropped-apostrophe" && e.original === "isn\u2019t",
+    );
+    expect(curlyContraction).toBeDefined();
+    expect(curlyContraction!.replacement).toBe("isnt");
+  });
 });

@@ -13,7 +13,7 @@ const LINE_PREFIX_RE =
   /^(?:\s*(?:>+[ \t]*)+|\s*#{1,6}[ \t]+|\s*(?:[-*+]|\d+[.)])[ \t]+)/;
 
 const INLINE_PATTERNS: ReadonlyArray<{ re: RegExp; reason: string }> = [
-  { re: /https?:\/\/[^\s<>()[\]"']+/g, reason: "url" },
+  { re: /https?:\/\/[^\s<>[\]"']+/g, reason: "url" },
   {
     re: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g,
     reason: "email",
@@ -110,7 +110,7 @@ function collectInlineProtectedRanges(
   const insideCode = (pos: number): boolean =>
     codeRanges.some(([s, e]) => pos >= s && pos < e);
 
-  const linkRe = /(!?\[)([^\]]+)(\]\([^)\n]+\))/g;
+  const linkRe = /(!?\[)([^\]]+)(\]\((?:[^()\n]+|\([^()\n]*\))+\))/g;
   linkRe.lastIndex = bodyStart;
   let linkMatch: RegExpExecArray | null;
   while ((linkMatch = linkRe.exec(line)) !== null) {

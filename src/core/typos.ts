@@ -24,7 +24,7 @@ interface WordToken {
 export const POLLOCK_ZAMORA_FIRST_LETTER_RATE = 0.033;
 
 const ATTESTED_MIX_WEIGHT = 0.9;
-const WORD_RE = /(?<![A-Za-z'])\b[A-Za-z]{2,}\b(?![A-Za-z'])/g;
+const WORD_RE = /(?<![A-Za-z'\u2018\u2019])\b[A-Za-z]{2,}\b(?![A-Za-z'\u2018\u2019])/g;
 
 function overlapsLocked(
   start: number,
