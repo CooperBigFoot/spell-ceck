@@ -645,7 +645,7 @@ function collectInlineProtectedRanges(line, lineOffset, bodyStart, isTableRow, o
     idx += 1;
   }
   const insideCode = (pos) => codeRanges.some(([s, e]) => pos >= s && pos < e);
-  const linkRe = /(!?\[)([^\]]+)(\]\((?:[^()\n]+|\([^()\n]*\))+\))/g;
+  const linkRe = /(!?\[)([^\]]+)(\]\((?:[^()\n]|\([^()\n]*\))+\))/g;
   linkRe.lastIndex = bodyStart;
   let linkMatch;
   while ((linkMatch = linkRe.exec(line)) !== null) {

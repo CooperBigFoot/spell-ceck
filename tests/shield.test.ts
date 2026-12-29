@@ -150,4 +150,17 @@ describe("Stage 0 structure-aware prose shield", () => {
     expect(mut).not.toContain("meticulous");
     expect(mut).not.toContain("delve");
   });
+
+  it("handles long unclosed Markdown links in linear time without catastrophic backtracking", () => {
+    const unclosed = `[my link](https://example.com/${"a".repeat(2000)}`;
+    const start = performance.now();
+    const spans = segmentProse(unclosed);
+    const elapsedMs = performance.now() - start;
+
+    expect(elapsedMs).toBeLessThan(200);
+    expect(spans.map((s) => s.text).join("")).toBe(unclosed);
+    expect(spans.some((s) => s.protected && s.text.startsWith("https://example.com/"))).toBe(
+      true,
+    );
+  });
 });

@@ -110,7 +110,7 @@ function collectInlineProtectedRanges(
   const insideCode = (pos: number): boolean =>
     codeRanges.some(([s, e]) => pos >= s && pos < e);
 
-  const linkRe = /(!?\[)([^\]]+)(\]\((?:[^()\n]+|\([^()\n]*\))+\))/g;
+  const linkRe = /(!?\[)([^\]]+)(\]\((?:[^()\n]|\([^()\n]*\))+\))/g;
   linkRe.lastIndex = bodyStart;
   let linkMatch: RegExpExecArray | null;
   while ((linkMatch = linkRe.exec(line)) !== null) {
