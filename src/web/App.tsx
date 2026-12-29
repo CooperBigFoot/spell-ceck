@@ -29,9 +29,9 @@ export function App() {
               Make AI sound <SquiggleWord>humna.</SquiggleWord>
             </h1>
             <p className="hero-subtitle">
-              Avoid watermark detection by running spell-check in reverse —
-              injecting peer-reviewed human typos, clumsy commas, and fewer
-              &ldquo;delves&rdquo; directly in your browser.
+              Run spell-check in reverse in your browser to avoid watermark
+              detection. Inject peer-reviewed human typos, clumsy commas, and
+              fewer &ldquo;delves.&rdquo;
             </p>
           </div>
           <div className="hero-mascot-wrap">

@@ -21,11 +21,11 @@ export function SkillSection() {
         <span className="section-kicker">02 / Get the Agent Skill</span>
         <h2 className="section-title">Install it directly into your coding agent.</h2>
         <p className="section-lead">
-          Works with Claude Code, Codex, Cursor, Antigravity, and any Agent Skills
-          compatible runtime. The skill ships a pre-bundled, zero-dependency Node
-          script built from the exact same deterministic core engine as this page —
-          while allowing your host agent to optionally loosen stiff prose before
-          injecting calibrated human mistakes.
+          Works with Claude Code, Codex, Cursor, Antigravity, and any Agent
+          Skills compatible runtime. The skill bundles a zero-dependency Node
+          script compiled from the same deterministic engine used on this page.
+          Your host agent can also loosen stiff phrasing before running the
+          error pipeline.
         </p>
       </div>
 
@@ -42,8 +42,8 @@ export function SkillSection() {
       </div>
 
       <p className="skill-note">
-        Protected Markdown shield included: fenced code blocks, inline code, URLs,
-        file paths, HTML tags, and tables stay byte-identical.
+        Stage 0 protects Markdown structure, fenced and inline code, URLs, file
+        paths, HTML tags, and tables byte for byte.
       </p>
     </section>
   );

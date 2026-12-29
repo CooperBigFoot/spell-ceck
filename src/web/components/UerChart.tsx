@@ -191,8 +191,8 @@ export function UerChart() {
         })}
       </svg>
       <figcaption className="uer-figure-caption">
-        Preset targets mapped onto the right-skewed Uncorrected Error Rate
-        distribution reported by Dhakal et al. (ACM CHI 2018).
+        Empirical Uncorrected Error Rate distribution from Dhakal et al. (ACM
+        CHI 2018) with the three preset targets marked.
       </figcaption>
     </figure>
   );

@@ -214,7 +214,7 @@ export function Workbench() {
     if (result.output.length === 0) {
       return (
         <span className="output-placeholder">
-          Paste overly polished AI text on the left to inject peer-reviewed human mistakes.
+          Paste AI prose on the left to inject peer-reviewed human mistakes.
         </span>
       );
     }
@@ -372,7 +372,7 @@ export function Workbench() {
                 setInputText(e.target.value);
                 clearInspection();
               }}
-              placeholder="Paste spotless AI prose here..."
+              placeholder="Paste AI prose here..."
               spellCheck={false}
             />
           </div>

@@ -33,7 +33,8 @@ const REFERENCES: readonly ReferenceEntry[] = [
     number: 3,
     authors: "Dhakal, Feit, Kristensson & Oulasvirta (2018)",
     title: "Observations on Typing from 136 Million Keystrokes.",
-    venue: "Proceedings of the ACM CHI Conference on Human Factors in Computing Systems.",
+    venue:
+      "Proceedings of the ACM CHI Conference on Human Factors in Computing Systems.",
     role: "Stage 3 workweek UER calibration.",
   },
   {
@@ -86,27 +87,23 @@ export function Methodology() {
             Five peer-reviewed papers for one dumb joke.
           </h2>
           <p className="paper-abstract">
-            Random character noise looks like a broken keyboard, not a tired
-            coworker. Every statistical rate in <code>spell-ceck</code> comes
-            either from five published studies on real human writing and typing
-            or from an offline corpus script checked into this repository. Below
-            is the exact four-stage pipeline that turns spotless AI prose back
-            into plausible human text.
+            Uniform random typos look synthetic because human errors follow
+            measurable patterns. Every rate in <code>spell-ceck</code> comes
+            from five published studies or from an offline script that distills
+            GitHub typo commits.
           </p>
         </header>
 
         <section className="paper-section" aria-labelledby="stage-0-heading">
           <p className="paper-stage-kicker">Stage 0 · Prose Shield</p>
           <h3 id="stage-0-heading" className="paper-heading">
-            Protect the parts humans never misspell on purpose
+            Protect code and markup before mutating prose
           </h3>
           <p>
-            Before a single character changes, the engine segments the input and
-            locks every token that would break code or markup if perturbed.
-            Markdown structure, fenced and inline code, URLs, file paths,{" "}
-            <code>@mentions</code>, and <code>#hashtags</code> are shielded as
-            immutable spans so every downstream stage operates strictly on plain
-            prose.
+            Stage 0 segments the input before any edit runs. It shields Markdown
+            syntax, fenced and inline code, URLs, file paths,{" "}
+            <code>@mentions</code>, and <code>#hashtags</code> as immutable
+            spans. Downstream stages modify only the remaining prose.
           </p>
         </section>
 
@@ -115,40 +112,37 @@ export function Methodology() {
             Stages 1 &amp; 2 · Lexical Tells &amp; Mechanical Lapses
           </p>
           <h3 id="stage-1-2-heading" className="paper-heading">
-            Scrubbing LLM vocabulary and injecting real essay slips
+            Replace LLM tells and add mechanical lapses
           </h3>
           <p>
-            Stage 1 targets vocabulary that spiked sharply after 2023 in
-            LLM-assisted papers, using the excess-word analysis of Kobak et al.{" "}
-            <Citation num={1} /> (corroborated by Liang et al., ICML 2024).
-            Overrepresented stylistic tells are swapped for plainer everyday
-            wording—turning <InlineDiff before="delve" after="dig" /> or{" "}
-            <InlineDiff before="meticulous" after="careful" /> at rates that
-            scale with the selected workweek preset.
+            Stage 1 replaces words that rose in frequency after 2023 in
+            LLM-assisted papers, drawing on Kobak et al. <Citation num={1} />{" "}
+            (corroborated by Liang et al., ICML 2024). The engine swaps these
+            tells for plainer wording, such as{" "}
+            <InlineDiff before="delve" after="dig" /> or{" "}
+            <InlineDiff before="meticulous" after="careful" />. Swap
+            probabilities scale with the active workweek preset.
           </p>
           <p>
-            Stage 2 introduces mechanical punctuation lapses drawn from Lunsford
-            &amp; Lunsford&rsquo;s nationwide study of 877 student essays{" "}
-            <Citation num={2} />. Rather than inventing arbitrary punctuation
-            bugs, the engine weights verified Top-20 failure modes: omitted
-            introductory commas like{" "}
-            <InlineDiff before="However," after="However" />, dropped
-            contraction apostrophes such as{" "}
-            <InlineDiff before="don't" after="dont" />, unnecessary or
-            nonrestrictive commas, comma splices, and compound-word hyphen
+            Stage 2 adds mechanical slips weighted by Lunsford &amp;
+            Lunsford&rsquo;s study of 877 student essays <Citation num={2} />.
+            Its Top-20 error categories cover omitted introductory commas (
+            <InlineDiff before="However," after="However" />
+            ), dropped contraction apostrophes (
+            <InlineDiff before="don't" after="dont" />
+            ), unnecessary or nonrestrictive commas, comma splices, and hyphen
             slips.
           </p>
           <aside className="heuristic-note" aria-label="Explicit heuristic note">
             <span className="heuristic-note-label">Explicit heuristics</span>
             <p>
-              Two lightweight stylistic rules—
-              <strong>formatting heuristics</strong> (em-dash downgrades and
-              smart-quote flattening) and <strong>punctuation heuristics</strong>{" "}
-              (semicolon downgrades and colon capitalization slips)—are not
-              derived from any paper. Every tooltip and JSON trace tags them{" "}
+              Two rule sets do not come from a paper.{" "}
+              <strong>Formatting heuristics</strong> downgrade em dashes and
+              flatten smart quotes. <strong>Punctuation heuristics</strong>{" "}
+              downgrade semicolons and introduce colon capitalization slips.
+              Every tooltip and JSON trace tags these edits{" "}
               <span className="inline-badge-heuristic">heuristic</span> so they
-              are never misattributed to Kobak et al. or Lunsford &amp;
-              Lunsford.
+              remain distinct from paper-backed rules.
             </p>
           </aside>
         </section>
@@ -156,24 +150,26 @@ export function Methodology() {
         <section className="paper-section" aria-labelledby="stage-3-heading">
           <p className="paper-stage-kicker">Stage 3 · Workweek Calibration</p>
           <h3 id="stage-3-heading" className="paper-heading">
-            Mapping presets to 136 million human keystrokes
+            Calibrate error rates to 136 million keystrokes
           </h3>
           <p>
-            How many typos should survive proofreading? Dhakal et al.{" "}
-            <Citation num={3} /> measured 168,000 typists across 136 million
-            keystrokes and found a right-skewed character-level Uncorrected
-            Error Rate (UER) with a population mean of <strong>1.17%</strong>{" "}
-            (SD 1.43%) and a 90th percentile of <strong>2.66%</strong>. Each
-            workweek preset calibrates Stage 4 spelling noise directly against
-            that curve: <code>Monday 9am</code> targets <strong>0.55%</strong>,{" "}
-            <code>Wednesday 2pm</code> sits on the <strong>1.17%</strong>{" "}
-            mean, and <code>Friday 5pm</code> climbs to the{" "}
-            <strong>2.66%</strong> 90th percentile.
+            Dhakal et al. <Citation num={3} /> measured 168,000 typists across
+            136 million keystrokes to characterize character-level Uncorrected
+            Error Rate (UER), defined in Equation (1). Figure 1 maps the three
+            workweek presets onto that right-skewed distribution.{" "}
+            <code>Monday 9am</code> targets careful typing at{" "}
+            <strong>0.55%</strong>. <code>Wednesday 2pm</code> matches the{" "}
+            <strong>1.17%</strong> population mean (SD 1.43%), and{" "}
+            <code>Friday 5pm</code> reaches the <strong>2.66%</strong> 90th
+            percentile.
           </p>
 
           <div className="equation-block">
             <div className="equation-row">
-              <math display="block" aria-label="UER equals character edits divided by prose characters">
+              <math
+                display="block"
+                aria-label="UER equals character edits divided by prose characters"
+              >
                 <mrow>
                   <mi mathvariant="normal">UER</mi>
                   <mo>=</mo>
@@ -186,9 +182,8 @@ export function Methodology() {
               <span className="equation-num">(1)</span>
             </div>
             <p className="equation-caption">
-              Stage 4 tracks Levenshtein character edits divided by mutable
-              prose characters, targeting the preset&rsquo;s empirical UER from
-              Dhakal et al.
+              Stage 4 divides Levenshtein character edits by mutable prose
+              characters to measure realized UER.
             </p>
           </div>
 
@@ -200,23 +195,21 @@ export function Methodology() {
             Stage 4 · Real Typos, Motor Slips &amp; First-Letter Ceiling
           </p>
           <h3 id="stage-4-heading" className="paper-heading">
-            Making every typo look typed by fingers, not a random-number
-            generator
+            Sample real misspellings and QWERTY motor slips
           </h3>
           <p>
-            To hit a character-level UER target without clustering noise on
-            short words, the engine converts the preset target into a per-word
-            typo probability proportional to word length{" "}
+            Stage 4 converts the preset UER target into a per-word typo
+            probability in Equation (2). Longer words have more characters to
+            mistype, so probability grows with word length{" "}
             <math aria-label="word length">
               <mrow>
                 <mo>|</mo>
                 <mi>w</mi>
                 <mo>|</mo>
               </mrow>
-            </math>
-            , adjusted for spaces, punctuation, and other non-eligible
-            characters in the prose and divided by the expected character edits
-            of that word&rsquo;s candidate typos:
+            </math>{" "}
+            and scales inversely with each word&rsquo;s expected character
+            edits.
           </p>
 
           <div className="equation-block">
@@ -261,22 +254,19 @@ export function Methodology() {
               <span className="equation-num">(2)</span>
             </div>
             <p className="equation-caption">
-              Longer words have more keystrokes to slip on (with a modest
-              scaling factor for spaces, punctuation, and already-edited tokens,
-              and expected edits floored at 1), capped at 65% so no single long
-              word turns into guaranteed noise.
+              A bounded factor (up to 1.6) accounts for spaces, punctuation, and
+              locked tokens. Expected edits floor at 1, and per-word probability
+              caps at 65%.
             </p>
           </div>
 
           <p>
-            Once a word is selected for a typo, Stage 4 blends two empirical
-            sources. Words present in the distilled GitHub Typo Corpus of
-            Hagiwara &amp; Mita <Citation num={4} /> draw from real misspellings
-            mined from human commit histories, mixed with single-edit QWERTY
-            Damerau-Levenshtein motor slips—adjacent-key substitutions,
-            omissions, transpositions like{" "}
-            <InlineDiff before="human" after="humna" />, and insertions—modeled
-            after Kukich <Citation num={5} /> and Damerau (1964):
+            When a word appears in Hagiwara &amp; Mita&rsquo;s GitHub Typo
+            Corpus <Citation num={4} />, Stage 4 blends attested misspellings
+            with QWERTY motor slips in Equation (3). Synthetic slips follow
+            Kukich <Citation num={5} /> and Damerau (1964), sampling single
+            adjacent-key substitutions, omissions, insertions, and
+            transpositions such as <InlineDiff before="human" after="humna" />.
           </p>
 
           <div className="equation-block">
@@ -309,19 +299,19 @@ export function Methodology() {
               <span className="equation-num">(3)</span>
             </div>
             <p className="equation-caption">
-              For attested words on the main non-first-letter path, 90% of typos
-              sample real GitHub misspellings and 10% synthesize a QWERTY motor
-              slip. Words outside the corpus fall back to 100% keyboard slips.
+              On the non-first-letter path, attested words draw 90% from GitHub
+              commit pairs and 10% from QWERTY slips. Unattested words use 100%
+              QWERTY slips.
             </p>
           </div>
 
           <p>
-            Finally, human typists almost never mistype the opening character of
-            a word. Following Pollock &amp; Zamora (1983/1984), as synthesized in
-            Kukich <Citation num={5} />, Stage 4 enforces a strict first-letter
-            ceiling across combined attested and synthetic spelling edits—using
-            attested first-letter variants when available on that rare path and
-            falling back to a QWERTY slip otherwise:
+            Human typists rarely mistype a word&rsquo;s opening letter.
+            Following Pollock &amp; Zamora (1983/1984), as synthesized in Kukich{" "}
+            <Citation num={5} />, Stage 4 bounds combined attested and synthetic
+            output by Equation (4). On that rare first-letter path, the engine
+            picks an attested first-letter variant when available and falls back
+            to a QWERTY slip otherwise.
           </p>
 
           <div className="equation-block">
@@ -347,9 +337,8 @@ export function Methodology() {
               <span className="equation-num">(4)</span>
             </div>
             <p className="equation-caption">
-              At most ~3.3% of Stage 4 spelling typos alter a word&rsquo;s first
-              character, keeping errors concentrated in the middle and tail
-              where real fingers stumble.
+              At most 3.3% of Stage 4 spelling typos alter a word&rsquo;s first
+              character.
             </p>
           </div>
         </section>
@@ -360,10 +349,10 @@ export function Methodology() {
         >
           <p className="paper-stage-kicker">Reproducible Corpus</p>
           <h3 id="corpus-heading" className="paper-heading">
-            Built offline, shipped statically
+            Compile the corpus offline and ship it statically
           </h3>
           <p>
-            The embedded typo lookup table is compiled offline by{" "}
+            The script{" "}
             <a
               href="https://github.com/CooperBigFoot/spell-ceck/blob/main/scripts/build-corpus.py"
               target="_blank"
@@ -371,13 +360,14 @@ export function Methodology() {
             >
               <code>scripts/build-corpus.py</code>
             </a>{" "}
-            from <strong>{meta.totalCommitsScanned.toLocaleString()}</strong>{" "}
-            GitHub typo-fix commits, extracting{" "}
+            builds the embedded lookup table offline from{" "}
+            <strong>{meta.totalCommitsScanned.toLocaleString()}</strong> GitHub
+            typo-fix commits. It extracts{" "}
             <strong>{meta.extractedWordPairs.toLocaleString()}</strong> English
-            single-word typo pairs distilled into{" "}
+            single-word typo pairs and distills them into{" "}
             <strong>{meta.uniqueTargetWords.toLocaleString()}</strong> target
-            words. Measured single-edit operation weights from that corpus drive
-            the QWERTY fallback directly:
+            words. Measured single-edit frequencies from that corpus set the
+            QWERTY fallback weights below.
           </p>
           <dl className="corpus-weights">
             <div>
