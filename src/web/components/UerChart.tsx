@@ -38,7 +38,10 @@ export function UerChart() {
     padTop + plotH - (d / (maxDensity * 1.12)) * plotH;
 
   const linePoints = samples
-    .map((pt, idx) => `${idx === 0 ? "M" : "L"}${xOf(pt.x).toFixed(1)},${yOf(pt.d).toFixed(1)}`)
+    .map(
+      (pt, idx) =>
+        `${idx === 0 ? "M" : "L"}${xOf(pt.x).toFixed(1)},${yOf(pt.d).toFixed(1)}`,
+    )
     .join(" ");
 
   const baselineY = padTop + plotH;
@@ -71,12 +74,10 @@ export function UerChart() {
   const ticks = [0, 1, 2, 3, 4];
 
   return (
-    <figure className="uer-chart-card">
-      <div className="uer-chart-header">
-        <span className="uer-chart-title">
-          Preset calibration on Dhakal et al. (CHI 2018) Uncorrected Error Rate
-        </span>
-        <span className="uer-chart-stat">
+    <figure className="uer-figure">
+      <div className="uer-figure-meta">
+        <span className="uer-figure-kicker">Figure 1</span>
+        <span className="uer-figure-stat">
           n = 168,000 typists · mean 1.17% · SD 1.43% · P90 2.66%
         </span>
       </div>
@@ -161,7 +162,7 @@ export function UerChart() {
                 cy={my}
                 r="5"
                 fill={marker.color}
-                stroke="#FFF9EC"
+                stroke="#FAF9F2"
                 strokeWidth="2"
               />
               <text
@@ -189,6 +190,10 @@ export function UerChart() {
           );
         })}
       </svg>
+      <figcaption className="uer-figure-caption">
+        Preset targets mapped onto the right-skewed Uncorrected Error Rate
+        distribution reported by Dhakal et al. (ACM CHI 2018).
+      </figcaption>
     </figure>
   );
 }
