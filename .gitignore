@@ -3,6 +3,8 @@
 node_modules/
 dist/
 build/
+.cache/
+*.jsonl.gz
 coverage/
 .env
 .env.*

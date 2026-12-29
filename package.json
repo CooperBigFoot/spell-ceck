@@ -1,0 +1,38 @@
+{
+  "name": "spell-ceck",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Reverse spell-check: inject peer-reviewed, statistically realistic human typos and scrub AI writing tells.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "build:skill": "node scripts/bundle-skill.mjs",
+    "check:skill-parity": "node scripts/bundle-skill.mjs --check",
+    "build:web": "vite build",
+    "build": "npm run build:skill && npm run build:web",
+    "preview": "vite preview",
+    "corpus:build": "python3 scripts/build-corpus.py"
+  },
+  "dependencies": {
+    "@fontsource/jetbrains-mono": "^5.2.5",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.2.0",
+    "@types/node": "^22.13.0",
+    "@types/react": "^19.0.8",
+    "@types/react-dom": "^19.0.4",
+    "@vitejs/plugin-react": "^4.3.4",
+    "esbuild": "^0.25.0",
+    "jsdom": "^26.0.0",
+    "typescript": "^5.7.3",
+    "vite": "^6.2.0",
+    "vitest": "^3.0.7"
+  }
+}
