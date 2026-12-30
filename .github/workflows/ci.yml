@@ -3,7 +3,11 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "planning/**"
   pull_request:
+    paths-ignore:
+      - "planning/**"
 
 jobs:
   verify:
