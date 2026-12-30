@@ -9,6 +9,27 @@
       content="Run spell-check in reverse: inject peer-reviewed, statistically realistic human typos, suboptimal punctuation, and scrub AI writing tells. 100% client-side."
     />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <script>
+      (function () {
+        var stored = null;
+        try {
+          stored = window.localStorage.getItem("spell-ceck-theme");
+        } catch (_) {}
+        var theme = stored === "light" || stored === "dark" ? stored : null;
+        if (!theme) {
+          try {
+            theme =
+              window.matchMedia &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches
+                ? "dark"
+                : "light";
+          } catch (_) {
+            theme = "light";
+          }
+        }
+        document.documentElement.setAttribute("data-theme", theme);
+      })();
+    </script>
 
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://cooperbigfoot.github.io/spell-ceck/" />

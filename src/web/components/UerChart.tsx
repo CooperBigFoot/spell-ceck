@@ -52,21 +52,21 @@ export function UerChart() {
       label: "Monday 9am",
       uer: 0.55,
       note: "0.55%",
-      color: "#287C78",
+      color: "var(--teal)",
       labelY: 22,
     },
     {
       label: "Wednesday 2pm",
       uer: 1.17,
       note: "1.17% (mean)",
-      color: "#D97550",
+      color: "var(--terracotta)",
       labelY: 22,
     },
     {
       label: "Friday 5pm",
       uer: 2.66,
       note: "2.66% (P90)",
-      color: "#191915",
+      color: "var(--ink)",
       labelY: 22,
     },
   ];
@@ -87,11 +87,11 @@ export function UerChart() {
         role="img"
         aria-label="Right-skewed empirical distribution of human uncorrected typing error rates from Dhakal et al. 2018 with presets marked at 0.55 percent, 1.17 percent mean, and 2.66 percent 90th percentile"
       >
-        <path d={areaPath} fill="#287C78" fillOpacity="0.14" />
+        <path d={areaPath} fill="var(--teal)" fillOpacity="0.14" />
         <path
           d={linePoints}
           fill="none"
-          stroke="#191915"
+          stroke="var(--ink)"
           strokeWidth="2.4"
           strokeLinejoin="round"
         />
@@ -101,7 +101,7 @@ export function UerChart() {
           y1={baselineY}
           x2={width - padRight}
           y2={baselineY}
-          stroke="#191915"
+          stroke="var(--ink)"
           strokeWidth="2"
         />
 
@@ -114,14 +114,14 @@ export function UerChart() {
                 y1={baselineY}
                 x2={tx}
                 y2={baselineY + 6}
-                stroke="#191915"
+                stroke="var(--ink)"
                 strokeWidth="2"
               />
               <text
                 x={tx}
                 y={baselineY + 22}
                 textAnchor="middle"
-                fill="#191915"
+                fill="var(--ink)"
                 fontSize="11"
                 fontFamily="JetBrains Mono, monospace"
               >
@@ -135,7 +135,7 @@ export function UerChart() {
           x={padLeft + plotW / 2}
           y={height - 6}
           textAnchor="middle"
-          fill="#191915"
+          fill="var(--ink)"
           fontSize="11"
           fontWeight="600"
           fontFamily="JetBrains Mono, monospace"
@@ -162,7 +162,7 @@ export function UerChart() {
                 cy={my}
                 r="5"
                 fill={marker.color}
-                stroke="#FAF9F2"
+                stroke="var(--bg-paper)"
                 strokeWidth="2"
               />
               <text
@@ -180,7 +180,7 @@ export function UerChart() {
                 x={mx}
                 y={marker.labelY + 13}
                 textAnchor="middle"
-                fill="#191915"
+                fill="var(--ink)"
                 fontSize="10"
                 fontFamily="JetBrains Mono, monospace"
               >
