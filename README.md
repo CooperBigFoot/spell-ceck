@@ -11,11 +11,11 @@
 
 1. **Kobak et al. (*Science Advances*, 2025)** — Excess LLM vocabulary replacement (*delve, intricate, meticulous, pivotal, underscore, realm, showcase, crucial, leverage*, etc.), corroborated by Liang et al. (*ICML*, 2024).
 2. **Lunsford & Lunsford (*CCC*, 2008)** — Punctuation and mechanical lapses weighted by Top-20 empirical error categories (missing introductory/compound/nonrestrictive commas, dropped contraction apostrophes, comma splices, hyphen slips).
-3. **Dhakal, Feit, Kristensson & Oulasvirta (*CHI*, 2018)** — Character-level Uncorrected Error Rate calibration from 136M keystrokes: `Monday 9am` (~0.55%), `Wednesday 2pm` (1.17% mean), `Friday 5pm` (2.66% 90th percentile).
+3. **Dhakal, Feit, Kristensson & Oulasvirta (*CHI*, 2018)** — Character-level Uncorrected Error Rate calibration anchored to 136M keystrokes (mean 1.17%, P90 2.66%): `Monday 9am` (~0.20% light proofread), `Wednesday 2pm` (~0.50% casual draft), `Friday 5pm` (1.17% raw-typing mean).
 4. **Hagiwara & Mita (*LREC*, 2020)** — Distilled English word-level typo confusions and measured single-edit operation weights built from the GitHub Typo Corpus.
 5. **Kukich (*ACM Computing Surveys*, 1992)** — QWERTY motor-slip fallback (Damerau 1964) and Pollock & Zamora's (1983/1984) 3.3% combined first-letter error cap.
 
-Formatting heuristics (em-dash downgrading, smart-quote flattening) and punctuation heuristics (semicolon/colon slips) are explicitly separated and labeled as heuristics rather than attributed to any paper.
+Formatting heuristics (replacing em dashes with commas or sentence splits, flattening smart quotes) and punctuation heuristics (semicolon/colon slips) are explicitly separated and labeled as heuristics rather than attributed to any paper.
 
 ## Agent Skill
 

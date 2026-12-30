@@ -118,7 +118,7 @@ function parseArgs(argv: readonly string[]): CliArgs {
 function formatDiffOutput(result: HumanizeResult): string {
   const lines: string[] = [
     `--- original`,
-    `+++ humanized (level=${result.level} seed=${result.seed} edits=${result.stats.mistakeCount})`,
+    `+++ humanized (level=${result.level} seed=${result.seed} edits=${result.stats.editCount} mistakes=${result.stats.mistakeCount} ai-tells=${result.stats.aiTellCount})`,
   ];
   const origLines = result.input.split("\n");
   const outLines = result.output.split("\n");

@@ -78,7 +78,9 @@ export function runPipeline(
       toggles,
       edits: [],
       stats: {
+        editCount: 0,
         mistakeCount: 0,
+        aiTellCount: 0,
         wordCount,
         mutableCharCount,
         stage4LevenshteinDistance: 0,
@@ -174,6 +176,10 @@ export function runPipeline(
 
   const stage4Uer =
     mutableCharCount > 0 ? stage4LevenshteinDistance / mutableCharCount : 0;
+  const aiTellCount = outputEdits.filter(
+    (edit) => edit.category === "ai-tell",
+  ).length;
+  const mistakeCount = outputEdits.length - aiTellCount;
 
   return {
     input,
@@ -183,7 +189,9 @@ export function runPipeline(
     toggles,
     edits: outputEdits,
     stats: {
-      mistakeCount: outputEdits.length,
+      editCount: outputEdits.length,
+      mistakeCount,
+      aiTellCount,
       wordCount,
       mutableCharCount,
       stage4LevenshteinDistance,

@@ -86,12 +86,13 @@ export function Methodology() {
             <span className="heuristic-note-label">Explicit heuristics</span>
             <p>
               Not every rule comes from a study.{" "}
-              <strong>Formatting heuristics</strong> swap em dashes for simpler
-              punctuation and flatten smart quotes.{" "}
-              <strong>Punctuation heuristics</strong> soften semicolons and
-              occasionally shift capitalization after a colon. Hovering any edit
-              shows a <span className="inline-badge-heuristic">heuristic</span>{" "}
-              badge so you can tell them apart from study-backed changes.
+              <strong>Formatting heuristics</strong> replace em dashes with
+              non-dash punctuation (commas or sentence splits) and flatten smart
+              quotes. <strong>Punctuation heuristics</strong> soften semicolons
+              and occasionally shift capitalization after a colon. Hovering any
+              edit shows a{" "}
+              <span className="inline-badge-heuristic">heuristic</span> badge so
+              you can tell them apart from study-backed changes.
             </p>
           </aside>
         </section>
@@ -116,11 +117,13 @@ export function Methodology() {
             <strong>2.66%</strong> or higher.
           </p>
           <p>
-            The three presets sit directly on that curve.{" "}
-            <code>Monday 9am</code> keeps errors light at <strong>0.55%</strong>
-            , <code>Wednesday 2pm</code> matches the <strong>1.17%</strong>{" "}
-            average, and <code>Friday 5pm</code> climbs to the{" "}
-            <strong>2.66%</strong> 90th percentile.
+            Timed transcription averages already feel rough once pasted into a
+            real post, so the three presets stay on the careful-to-mean side of
+            that curve. <code>Monday 9am</code> keeps errors sparse at{" "}
+            <strong>0.20%</strong>, <code>Wednesday 2pm</code> sits at a casual{" "}
+            <strong>0.50%</strong>, and <code>Friday 5pm</code> reaches the{" "}
+            <strong>1.17%</strong> raw-typing average while the{" "}
+            <strong>2.66%</strong> 90th percentile stays plotted as a reference.
           </p>
 
           <UerChart />

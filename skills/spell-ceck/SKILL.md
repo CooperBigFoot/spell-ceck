@@ -11,9 +11,9 @@ Use this skill when the user wants overly polished AI-generated text (posts, ema
 ## Workflow
 
 1. **Choose the calibration level** (default `wednesday-2pm`):
-   - `monday-9am`: subtle careful typing (~0.55% character UER, mild scrubbing)
-   - `wednesday-2pm`: Dhakal et al. (2018) population mean (~1.17% character UER)
-   - `friday-5pm`: 90th-percentile checked-out typing (~2.66% character UER)
+   - `monday-9am`: light proofread, careful typing (~0.20% character UER, subtle scrubbing)
+   - `wednesday-2pm`: casual draft, mild typos (~0.50% character UER)
+   - `friday-5pm`: Dhakal et al. (2018) raw-typing population mean (~1.17% character UER)
 
 2. **Optional host-agent prose judgment (only when requested or appropriate):**
    - If the user asks for deeper de-polishing beyond deterministic vocabulary/punctuation/typo injection, you may first loosen stiff LLM sentence rhythm, trim over-structured transitions, or soften corporate phrasing *before* running the deterministic script.
