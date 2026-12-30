@@ -49,7 +49,9 @@ export interface HumanizeOptions {
 }
 
 export interface HumanizeStats {
+  editCount: number;
   mistakeCount: number;
+  aiTellCount: number;
   wordCount: number;
   mutableCharCount: number;
   stage4LevenshteinDistance: number;

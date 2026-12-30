@@ -29,8 +29,12 @@ function formatOperationLabel(operation: EditSpan["operation"]): string {
   return operation.replace(/-/g, " ");
 }
 
-function formatMistakeCount(count: number): string {
-  return count === 1 ? "1 mistake added" : `${count} mistakes added`;
+function formatMistakeLabel(count: number): string {
+  return count === 1 ? "1 mistake" : `${count} mistakes`;
+}
+
+function formatAiTellLabel(count: number): string {
+  return count === 1 ? "1 AI tell" : `${count} AI tells`;
 }
 
 export function Workbench() {
@@ -381,8 +385,33 @@ export function Workbench() {
             <div className="pane-header">
               <div className="pane-title-group">
                 <span className="pane-label">Human text</span>
-                <span className="mistake-pill" data-testid="mistake-count">
-                  {formatMistakeCount(result.stats.mistakeCount)}
+                <span className="edit-count-group" data-testid="edit-counts">
+                  {result.stats.editCount === 0 ? (
+                    <span className="count-pill count-pill-zero">0 edits</span>
+                  ) : (
+                    <>
+                      <span
+                        className="count-pill count-pill-mistake"
+                        data-testid="mistake-count"
+                      >
+                        <span
+                          className="count-swatch count-swatch-mistake"
+                          aria-hidden="true"
+                        />
+                        {formatMistakeLabel(result.stats.mistakeCount)}
+                      </span>
+                      <span
+                        className="count-pill count-pill-ai-tell"
+                        data-testid="ai-tell-count"
+                      >
+                        <span
+                          className="count-swatch count-swatch-ai-tell"
+                          aria-hidden="true"
+                        />
+                        {formatAiTellLabel(result.stats.aiTellCount)}
+                      </span>
+                    </>
+                  )}
                 </span>
               </div>
               <div className="pane-actions">
@@ -420,7 +449,7 @@ export function Workbench() {
               {hideChanges
                 ? "Changes hidden for clean reading."
                 : result.edits.length > 0
-                  ? "Hover, focus, or click any squiggly edit to inspect its provenance."
+                  ? "Hover, focus, or click any highlighted edit to inspect its provenance."
                   : "No edits sampled at this seed and configuration."}
             </div>
           </div>

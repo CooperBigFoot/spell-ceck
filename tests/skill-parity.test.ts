@@ -97,16 +97,22 @@ describe("Agent Skill package and core engine parity", () => {
       );
       expect(diffOut).toContain("--- original");
       expect(diffOut).toContain("+++ humanized");
+      expect(diffOut).toMatch(/edits=\d+ mistakes=\d+ ai-tells=\d+/);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
   });
 
-  it("declares valid Agent Skills frontmatter and Node >= 18 compatibility in SKILL.md", () => {
+  it("declares valid Agent Skills frontmatter, recalibrated presets, and Node >= 18 compatibility in SKILL.md", () => {
     const content = readFileSync(SKILL_MD, "utf8");
     expect(content).toMatch(/^---\n[\s\S]*?\n---/);
     expect(content).toContain("name: spell-ceck");
     expect(content).toMatch(/compatibility:.*Node\.js >= 18/);
     expect(content).toContain("scripts/spell-ceck.mjs");
+    expect(content).toContain("0.20%");
+    expect(content).toContain("0.50%");
+    expect(content).toContain("1.17%");
+    expect(content).not.toContain("0.55%");
+    expect(content).not.toContain("2.66%");
   });
 });

@@ -7,7 +7,7 @@ afterEach(() => {
 });
 
 describe("spell-ceck web application", () => {
-  it("loads with a humanized default example, mascot, methodology, and skill section", () => {
+  it("loads with a humanized default example, mascot, split mistake/AI-tell counts, methodology, and skill section", () => {
     render(<App />);
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
@@ -22,7 +22,13 @@ describe("spell-ceck web application", () => {
     expect(mascot.querySelector("#emphasis-lines")).not.toBeNull();
     expect(mascot.querySelector("#shadow")).not.toBeNull();
     expect(screen.getByTestId("mistake-count").textContent).toMatch(
-      /\d+ mistakes? added/,
+      /^\d+ mistakes?$/,
+    );
+    expect(screen.getByTestId("ai-tell-count").textContent).toMatch(
+      /^\d+ AI tells?$/,
+    );
+    expect(screen.getByTestId("edit-counts").textContent).not.toMatch(
+      /mistakes? added/i,
     );
     expect(
       screen.getByText(/npx skills add CooperBigFoot\/spell-ceck/i),
@@ -30,6 +36,19 @@ describe("spell-ceck web application", () => {
     expect(
       screen.getByRole("link", { name: /136 million keystrokes/i }),
     ).toHaveAttribute("href", "https://doi.org/10.1145/3173574.3174220");
+
+    expect(screen.getByRole("radio", { name: "Monday 9am" })).toHaveAttribute(
+      "title",
+      expect.stringContaining("0.20%"),
+    );
+    expect(screen.getByRole("radio", { name: "Wednesday 2pm" })).toHaveAttribute(
+      "title",
+      expect.stringContaining("0.50%"),
+    );
+    expect(screen.getByRole("radio", { name: "Friday 5pm" })).toHaveAttribute(
+      "title",
+      expect.stringContaining("1.17%"),
+    );
   });
 
   it("keeps the active seed while editing or toggling options, and advances seed on Humanize text click", () => {
@@ -53,26 +72,27 @@ describe("spell-ceck web application", () => {
     expect(screen.getByTestId("active-seed").textContent).not.toBe(seedBefore);
   });
 
-  it("produces unmodified pass-through with 0 mistakes when all Customize toggles are disabled", () => {
+  it("separates mistake and AI-tell counts by category and shows clean 0 edits when all toggles are disabled", () => {
     render(<App />);
 
     const sampleInput =
-      "However, let's delve into this meticulous open-source documentation — it's crucial.";
+      "However, let's delve into this meticulous open-source documentation — it's crucial to showcase pivotal results.";
     const textarea = screen.getByLabelText("AI text") as HTMLTextAreaElement;
     fireEvent.change(textarea, { target: { value: sampleInput } });
+    fireEvent.click(screen.getByRole("radio", { name: "Friday 5pm" }));
 
     fireEvent.click(screen.getByRole("button", { name: /Customize/i }));
+    fireEvent.click(screen.getByLabelText(/AI-tell scrubbing/i));
+    expect(screen.getByTestId("ai-tell-count")).toHaveTextContent("0 AI tells");
+
     fireEvent.click(screen.getByLabelText(/Spelling typos/i));
     fireEvent.click(screen.getByLabelText(/Punctuation slips/i));
-    fireEvent.click(screen.getByLabelText(/AI-tell scrubbing/i));
 
-    expect(screen.getByTestId("mistake-count")).toHaveTextContent(
-      "0 mistakes added",
-    );
+    expect(screen.getByTestId("edit-counts")).toHaveTextContent("0 edits");
     expect(screen.getByTestId("human-output")).toHaveTextContent(sampleInput);
   });
 
-  it("renders a portal tooltip with aria-describedby without duplicating provenance in a bottom bar", () => {
+  it("renders distinct category tokens, updated hint copy, and a portal tooltip with aria-describedby", () => {
     render(<App />);
 
     const outputPane = screen.getByTestId("human-output");
@@ -80,19 +100,33 @@ describe("spell-ceck web application", () => {
     expect(editButtons.length).toBeGreaterThan(1);
     expect(screen.queryByTestId("provenance-bar")).not.toBeInTheDocument();
 
-    const firstToken = editButtons[0] as HTMLElement;
-    fireEvent.mouseEnter(firstToken);
+    const aiTellToken = outputPane.querySelector(
+      '.edit-token[data-category="ai-tell"]',
+    ) as HTMLElement | null;
+    const mistakeToken = outputPane.querySelector(
+      '.edit-token[data-category="spelling"], .edit-token[data-category="punctuation"]',
+    ) as HTMLElement | null;
+    expect(aiTellToken).not.toBeNull();
+    expect(mistakeToken).not.toBeNull();
 
-    const tooltip = screen.getByRole("tooltip");
-    expect(tooltip).toBeInTheDocument();
-    expect(tooltip.parentElement).toBe(document.body);
-    expect(firstToken.contains(tooltip)).toBe(false);
-    expect(firstToken).toHaveAttribute("aria-describedby", tooltip.id);
-    expect(tooltip.textContent).toMatch(/p=/);
+    expect(
+      screen.getByText(/hover, focus, or click any highlighted edit/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/squiggly edit/i)).not.toBeInTheDocument();
 
-    fireEvent.mouseLeave(firstToken);
-    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
-    expect(firstToken).not.toHaveAttribute("aria-describedby");
+    for (const token of [mistakeToken!, aiTellToken!]) {
+      fireEvent.mouseEnter(token);
+      const tooltip = screen.getByRole("tooltip");
+      expect(tooltip).toBeInTheDocument();
+      expect(tooltip.parentElement).toBe(document.body);
+      expect(token.contains(tooltip)).toBe(false);
+      expect(token).toHaveAttribute("aria-describedby", tooltip.id);
+      expect(tooltip.textContent).toMatch(/p=/);
+
+      fireEvent.mouseLeave(token);
+      expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+      expect(token).not.toHaveAttribute("aria-describedby");
+    }
   });
 
   it("previews hovered or focused edits over a pinned edit and supports click-again, outside click, Escape, and Hide changes dismissal", () => {
@@ -161,7 +195,7 @@ describe("spell-ceck web application", () => {
     expect(textarea.value).not.toBe(firstExample);
   });
 
-  it("renders Methodology as an approachable prose guide with inline paper hyperlinks, no equations, and live corpus stats", () => {
+  it("renders Methodology and UerChart with recalibrated 0.20%, 0.50%, and 1.17% presets plus Dhakal P90 reference", () => {
     const { container } = render(<App />);
 
     const methodology = container.querySelector("#methodology");
@@ -181,16 +215,27 @@ describe("spell-ceck web application", () => {
     expect(paperHrefs).toContain("https://doi.org/10.1145/146370.146380");
 
     expect(methodology!.textContent).toMatch(/formatting heuristics/i);
+    expect(methodology!.textContent).toMatch(/commas or sentence splits/i);
     expect(methodology!.textContent).toMatch(/punctuation heuristics/i);
     expect(methodology!.textContent).toMatch(/scripts\/build-corpus\.py/i);
     expect(methodology!.textContent).toMatch(/3\.3%/);
+    expect(methodology!.textContent).toMatch(/0\.20%/);
+    expect(methodology!.textContent).toMatch(/0\.50%/);
+    expect(methodology!.textContent).toMatch(/1\.17%/);
+    expect(methodology!.textContent).toMatch(/2\.66%/);
+    expect(methodology!.textContent).not.toMatch(/0\.55%/);
     expect(methodology!.querySelector("figure")).not.toBeNull();
 
-    const chartSvg = methodology!.querySelector(".uer-chart-svg");
+    const chartSvg = methodology!.querySelector("svg.uer-chart-svg");
     expect(chartSvg).not.toBeNull();
+    expect(chartSvg).toHaveAttribute("aria-label", expect.stringContaining("0.20"));
+    expect(chartSvg).toHaveAttribute("aria-label", expect.stringContaining("0.50"));
+    expect(chartSvg).toHaveAttribute("aria-label", expect.stringContaining("1.17"));
+    expect(chartSvg).toHaveAttribute("aria-label", expect.stringContaining("2.66"));
     const chartMarkup = chartSvg!.outerHTML;
     expect(chartMarkup).not.toMatch(/#[0-9a-f]{3,6}/i);
     expect(chartMarkup).toContain("var(--ink)");
+    expect(chartMarkup).toContain("var(--ink-muted)");
     expect(chartMarkup).toContain("var(--teal)");
     expect(chartMarkup).toContain("var(--terracotta)");
     expect(chartMarkup).toContain("var(--bg-paper)");

@@ -1,13 +1,13 @@
 export function UerChart() {
   const width = 680;
-  const height = 264;
+  const height = 296;
   const padLeft = 46;
   const padRight = 26;
-  const padTop = 62;
+  const padTop = 94;
   const padBottom = 46;
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
-  const maxX = 4.2;
+  const maxX = 3.6;
 
   const xOf = (uerPercent: number): number =>
     padLeft + (uerPercent / maxX) * plotW;
@@ -47,31 +47,42 @@ export function UerChart() {
   const baselineY = padTop + plotH;
   const areaPath = `${linePoints} L${xOf(maxX).toFixed(1)},${baselineY.toFixed(1)} L${xOf(0).toFixed(1)},${baselineY.toFixed(1)} Z`;
 
-  const markers = [
+  const presetMarkers = [
     {
       label: "Monday 9am",
-      uer: 0.55,
-      note: "0.55%",
+      uer: 0.2,
+      note: "0.20%",
       color: "var(--teal)",
-      labelY: 22,
+      labelY: 20,
+      lineTopY: 38,
+      labelDx: -24,
+      anchor: "start" as const,
     },
     {
       label: "Wednesday 2pm",
-      uer: 1.17,
-      note: "1.17% (mean)",
+      uer: 0.5,
+      note: "0.50%",
       color: "var(--terracotta)",
-      labelY: 22,
+      labelY: 58,
+      lineTopY: 48,
+      labelDx: 8,
+      anchor: "start" as const,
     },
     {
       label: "Friday 5pm",
-      uer: 2.66,
-      note: "2.66% (P90)",
+      uer: 1.17,
+      note: "1.17% (mean)",
       color: "var(--ink)",
-      labelY: 22,
+      labelY: 20,
+      lineTopY: 38,
+      labelDx: 0,
+      anchor: "middle" as const,
     },
   ];
 
-  const ticks = [0, 1, 2, 3, 4];
+  const p90X = xOf(2.66);
+  const p90Y = yOf(density(2.66));
+  const ticks = [0, 1, 2, 3];
 
   return (
     <figure className="uer-figure">
@@ -85,7 +96,7 @@ export function UerChart() {
         viewBox={`0 0 ${width} ${height}`}
         className="uer-chart-svg"
         role="img"
-        aria-label="Right-skewed empirical distribution of human uncorrected typing error rates from Dhakal et al. 2018 with presets marked at 0.55 percent, 1.17 percent mean, and 2.66 percent 90th percentile"
+        aria-label="Right-skewed empirical distribution of human uncorrected typing error rates from Dhakal et al. 2018 with presets marked at 0.20 percent, 0.50 percent, and 1.17 percent mean, plus a 2.66 percent 90th percentile reference"
       >
         <path d={areaPath} fill="var(--teal)" fillOpacity="0.14" />
         <path
@@ -143,14 +154,56 @@ export function UerChart() {
           Share of characters left mistyped (spelling typos)
         </text>
 
-        {markers.map((marker) => {
+        <g>
+          <line
+            x1={p90X}
+            y1={174}
+            x2={p90X}
+            y2={baselineY}
+            stroke="var(--ink-muted)"
+            strokeWidth="1.5"
+            strokeDasharray="2 4"
+          />
+          <circle
+            cx={p90X}
+            cy={p90Y}
+            r="4"
+            fill="var(--bg-paper)"
+            stroke="var(--ink-muted)"
+            strokeWidth="2"
+          />
+          <text
+            x={p90X}
+            y={152}
+            textAnchor="middle"
+            fill="var(--ink-muted)"
+            fontSize="10.5"
+            fontWeight="600"
+            fontFamily="JetBrains Mono, monospace"
+          >
+            Dhakal P90
+          </text>
+          <text
+            x={p90X}
+            y={165}
+            textAnchor="middle"
+            fill="var(--ink-muted)"
+            fontSize="9.5"
+            fontFamily="JetBrains Mono, monospace"
+          >
+            2.66% (ref)
+          </text>
+        </g>
+
+        {presetMarkers.map((marker) => {
           const mx = xOf(marker.uer);
           const my = yOf(density(marker.uer));
+          const labelX = mx + marker.labelDx;
           return (
             <g key={marker.label}>
               <line
                 x1={mx}
-                y1={marker.labelY + 20}
+                y1={marker.lineTopY}
                 x2={mx}
                 y2={baselineY}
                 stroke={marker.color}
@@ -166,9 +219,9 @@ export function UerChart() {
                 strokeWidth="2"
               />
               <text
-                x={mx}
+                x={labelX}
                 y={marker.labelY}
-                textAnchor="middle"
+                textAnchor={marker.anchor}
                 fill={marker.color}
                 fontSize="11"
                 fontWeight="700"
@@ -177,9 +230,9 @@ export function UerChart() {
                 {marker.label}
               </text>
               <text
-                x={mx}
+                x={labelX}
                 y={marker.labelY + 13}
-                textAnchor="middle"
+                textAnchor={marker.anchor}
                 fill="var(--ink)"
                 fontSize="10"
                 fontFamily="JetBrains Mono, monospace"
@@ -192,7 +245,8 @@ export function UerChart() {
       </svg>
       <figcaption className="uer-figure-caption">
         Share of characters left mistyped after normal backspacing, based on 136
-        million keystrokes across 168,000 typists.
+        million keystrokes across 168,000 typists. Presets sit in the careful-to-mean
+        band; Dhakal&apos;s 2.66% P90 is shown as a reference.
       </figcaption>
     </figure>
   );

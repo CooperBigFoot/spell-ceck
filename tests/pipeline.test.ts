@@ -51,34 +51,59 @@ describe("Stage 5 full pipeline and provenance invariants", () => {
 
     expect(result.output).toBe(text);
     expect(result.edits).toEqual([]);
+    expect(result.stats.editCount).toBe(0);
     expect(result.stats.mistakeCount).toBe(0);
+    expect(result.stats.aiTellCount).toBe(0);
     expect(result.stats.stage4LevenshteinDistance).toBe(0);
     expect(result.stats.stage4Uer).toBe(0);
   });
 
-  it("emits strictly non-overlapping output-indexed spans matching output slices exactly", () => {
+  it("emits strictly non-overlapping output-indexed spans and separates mistakes from AI-tell edits in stats", () => {
     const text = [
-      "However, we should delve into this meticulous real-time documentation \u2014 it's crucial, and it showcases our performance.",
+      "However, we should delve into this meticulous real-time documentation \u2014 today it's crucial, and it showcases our performance.",
       "Actually, teams don't utilize intricate open-source pipelines; they want predictable builds.",
     ].join(" ");
 
-    const result = runPipeline(
-      text,
-      { level: "friday-5pm", seed: 2025 },
-      FIXTURE_CORPUS,
-    );
+    let sawSentenceSplit = false;
 
-    expect(result.edits.length).toBeGreaterThan(4);
-    expect(result.stats.mistakeCount).toBe(result.edits.length);
+    for (let seed = 2025; seed < 2045; seed += 1) {
+      const result = runPipeline(
+        text,
+        { level: "friday-5pm", seed },
+        FIXTURE_CORPUS,
+      );
 
-    let prevEnd = 0;
-    for (const edit of result.edits) {
-      expect(edit.start).toBeGreaterThanOrEqual(prevEnd);
-      expect(edit.end).toBeGreaterThan(edit.start);
-      expect(result.output.slice(edit.start, edit.end)).toBe(edit.replacement);
-      expect(edit.seed).toBe(2025);
-      prevEnd = edit.end;
+      const expectedAiTells = result.edits.filter(
+        (e) => e.category === "ai-tell",
+      ).length;
+      const expectedMistakes = result.edits.filter(
+        (e) => e.category === "spelling" || e.category === "punctuation",
+      ).length;
+
+      expect(result.stats.editCount).toBe(result.edits.length);
+      expect(result.stats.aiTellCount).toBe(expectedAiTells);
+      expect(result.stats.mistakeCount).toBe(expectedMistakes);
+      expect(result.stats.mistakeCount + result.stats.aiTellCount).toBe(
+        result.stats.editCount,
+      );
+
+      let prevEnd = 0;
+      for (const edit of result.edits) {
+        expect(edit.start).toBeGreaterThanOrEqual(prevEnd);
+        expect(edit.end).toBeGreaterThan(edit.start);
+        expect(result.output.slice(edit.start, edit.end)).toBe(edit.replacement);
+        expect(edit.seed).toBe(seed);
+        if (
+          edit.operation === "em-dash-downgrade" &&
+          edit.replacement === ". Today"
+        ) {
+          sawSentenceSplit = true;
+        }
+        prevEnd = edit.end;
+      }
     }
+
+    expect(sawSentenceSplit).toBe(true);
   });
 
   it("leaves protected Markdown structures byte-identical while mutating surrounding prose", () => {

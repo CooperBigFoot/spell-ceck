@@ -26,6 +26,7 @@ function matchCasing(source, target) {
 var KOBAK_CITATION = "Kobak et al. (2025) \xB7 Science Advances";
 var FORMATTING_EM_DASH_CITATION = "formatting heuristic \xB7 em-dash downgrade";
 var FORMATTING_SMART_QUOTE_CITATION = "formatting heuristic \xB7 smart-quote flatten";
+var UNPAIRED_SENTENCE_SPLIT_SHARE = 0.45;
 var EXCESS_LLM_LEXICON = {
   delve: ["dig", "look", "go"],
   delves: ["digs", "looks"],
@@ -42,7 +43,7 @@ var EXCESS_LLM_LEXICON = {
   underscoring: ["highlighting", "showing"],
   realm: ["area", "field", "space"],
   realms: ["areas", "fields"],
-  showcase: ["show", "demo", "highlight"],
+  showcase: ["show", "highlight"],
   showcases: ["shows", "highlights"],
   showcased: ["showed", "highlighted"],
   showcasing: ["showing", "highlighting"],
@@ -63,18 +64,18 @@ var EXCESS_LLM_LEXICON = {
   multifaceted: ["varied", "complex"],
   transformative: ["major", "big"],
   groundbreaking: ["new", "major"],
-  paramount: ["top", "essential", "critical"],
+  paramount: ["essential", "critical"],
   streamline: ["simplify", "speed up"],
   streamlines: ["simplifies", "speeds up"],
-  streamlined: ["simplified", "cleaner"],
+  streamlined: ["simplified", "tightened"],
   streamlining: ["simplifying", "speeding up"],
   commendable: ["solid", "good"],
-  noteworthy: ["notable", "worth noting"],
+  noteworthy: ["notable", "interesting"],
   elevate: ["raise", "improve", "lift"],
   elevates: ["raises", "improves"],
   elevated: ["raised", "improved"],
   elevating: ["raising", "improving"],
-  seamless: ["smooth", "easy"],
+  seamless: ["smooth", "clean"],
   seamlessly: ["smoothly", "cleanly"],
   bolster: ["boost", "back up", "strengthen"],
   bolsters: ["boosts", "strengthens"],
@@ -105,13 +106,67 @@ var EXCESS_LLM_LEXICON = {
   demystifying: ["explaining", "unpacking"]
 };
 var WORD_RE = /\b[A-Za-z]{4,}\b/g;
-var EM_DASH_RE = / ?\u2014 ?/g;
+var EM_DASH_RE = /[ \t]*\u2014[ \t]*/g;
 var SMART_QUOTE_RE = /[\u201c\u201d\u2018\u2019]/g;
+var FOLLOWING_LOWER_WORD_RE = /^([a-z]+(?:'[a-z]+)?)(?![A-Za-z0-9_])/;
+var SUFFIX_RE = /(?:ings?|ed|es|s|ly|er|est)$/;
 function flattenSmartQuote(ch) {
   return ch === "\u201C" || ch === "\u201D" ? '"' : "'";
 }
+function normalizeStem(word) {
+  const lower = word.toLowerCase();
+  const stripped = lower.replace(SUFFIX_RE, "");
+  return stripped.length >= 3 ? stripped : lower;
+}
+function findAdjacentWord(text, index, direction) {
+  if (direction === "prev") {
+    const match2 = /([A-Za-z]+)[ \t]*$/.exec(text.slice(0, index));
+    return match2 ? match2[1].toLowerCase() : null;
+  }
+  const match = /^[ \t]*([A-Za-z]+)/.exec(text.slice(index));
+  return match ? match[1].toLowerCase() : null;
+}
+function sharesStemWithNeighbor(candidate, prevWord, nextWord) {
+  const neighbors = [prevWord, nextWord].filter((w) => w !== null);
+  if (neighbors.length === 0) {
+    return false;
+  }
+  const candidateWords = candidate.split(/\s+/);
+  for (const word of candidateWords) {
+    const lowerWord = word.toLowerCase();
+    const wordStem = normalizeStem(lowerWord);
+    for (const neighbor of neighbors) {
+      if (lowerWord === neighbor || wordStem === normalizeStem(neighbor)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+function filterLexicalOptions(lowerWord, options, prevWord, nextWord) {
+  if (lowerWord === "testament" && nextWord === "to") {
+    return [];
+  }
+  if (lowerWord === "myriad" && (prevWord === "a" || nextWord === "of")) {
+    return [];
+  }
+  return options.filter((option) => {
+    if (lowerWord === "testament" && prevWord === "a" && option === "proof") {
+      return false;
+    }
+    return !sharesStemWithNeighbor(option, prevWord, nextWord);
+  });
+}
+function overlapsClaimed(start, end, claimed) {
+  return claimed.some((range) => start < range.end && end > range.start);
+}
+function isParentheticalPair(text, first, second) {
+  const between = text.slice(first.end, second.index);
+  return between.trim().length > 0 && !/[.!?\n]/.test(between);
+}
 function collectAiTellEdits(spans, rng, lexicalProbability, formattingProbability) {
   const edits = [];
+  const claimed = [];
   for (const span of spans) {
     if (span.protected) {
       continue;
@@ -121,18 +176,37 @@ function collectAiTellEdits(spans, rng, lexicalProbability, formattingProbabilit
       let match;
       while ((match = WORD_RE.exec(span.text)) !== null) {
         const word = match[0];
-        const options = EXCESS_LLM_LEXICON[word.toLowerCase()];
+        const lowerWord = word.toLowerCase();
+        const options = EXCESS_LLM_LEXICON[lowerWord];
         if (!options) {
+          continue;
+        }
+        const prevWord = findAdjacentWord(span.text, match.index, "prev");
+        const nextWord = findAdjacentWord(
+          span.text,
+          match.index + word.length,
+          "next"
+        );
+        const usableOptions = filterLexicalOptions(
+          lowerWord,
+          options,
+          prevWord,
+          nextWord
+        );
+        if (usableOptions.length === 0) {
           continue;
         }
         if (rng() >= lexicalProbability) {
           continue;
         }
-        const picked = options[Math.floor(rng() * options.length)];
+        const picked = usableOptions[Math.floor(rng() * usableOptions.length)];
         const replacement = matchCasing(word, picked);
+        const origStart = span.start + match.index;
+        const origEnd = origStart + word.length;
+        claimed.push({ start: origStart, end: origEnd });
         edits.push({
-          origStart: span.start + match.index,
-          origEnd: span.start + match.index + word.length,
+          origStart,
+          origEnd,
           original: word,
           replacement,
           category: "ai-tell",
@@ -144,24 +218,81 @@ function collectAiTellEdits(spans, rng, lexicalProbability, formattingProbabilit
       }
     }
     if (formattingProbability > 0) {
+      const dashMatches = [];
       EM_DASH_RE.lastIndex = 0;
       let dashMatch;
       while ((dashMatch = EM_DASH_RE.exec(span.text)) !== null) {
+        dashMatches.push({
+          index: dashMatch.index,
+          end: dashMatch.index + dashMatch[0].length,
+          text: dashMatch[0]
+        });
+      }
+      for (let i = 0; i < dashMatches.length; i += 1) {
+        const current = dashMatches[i];
+        const next = dashMatches[i + 1];
+        if (next && isParentheticalPair(span.text, current, next)) {
+          i += 1;
+          if (rng() >= formattingProbability) {
+            continue;
+          }
+          for (const dash of [current, next]) {
+            const origStart2 = span.start + dash.index;
+            const origEnd = span.start + dash.end;
+            if (overlapsClaimed(origStart2, origEnd, claimed)) {
+              continue;
+            }
+            claimed.push({ start: origStart2, end: origEnd });
+            edits.push({
+              origStart: origStart2,
+              origEnd,
+              original: dash.text,
+              replacement: ", ",
+              category: "ai-tell",
+              operation: "em-dash-downgrade",
+              attributionKind: "heuristic",
+              citation: FORMATTING_EM_DASH_CITATION,
+              probability: Number(formattingProbability.toFixed(3))
+            });
+          }
+          continue;
+        }
         if (rng() >= formattingProbability) {
           continue;
         }
-        const replacement = rng() < 0.72 ? " - " : ", ";
-        edits.push({
-          origStart: span.start + dashMatch.index,
-          origEnd: span.start + dashMatch.index + dashMatch[0].length,
-          original: dashMatch[0],
-          replacement,
-          category: "ai-tell",
-          operation: "em-dash-downgrade",
-          attributionKind: "heuristic",
-          citation: FORMATTING_EM_DASH_CITATION,
-          probability: Number(formattingProbability.toFixed(3))
-        });
+        const origStart = span.start + current.index;
+        const commaEnd = span.start + current.end;
+        const wantsSentenceSplit = rng() < UNPAIRED_SENTENCE_SPLIT_SHARE;
+        const followingMatch = wantsSentenceSplit && origStart > 0 ? FOLLOWING_LOWER_WORD_RE.exec(span.text.slice(current.end)) : null;
+        const followingWord = followingMatch ? followingMatch[1] : null;
+        const splitEnd = followingWord ? commaEnd + followingWord.length : commaEnd;
+        if (followingWord && !overlapsClaimed(origStart, splitEnd, claimed)) {
+          claimed.push({ start: origStart, end: splitEnd });
+          edits.push({
+            origStart,
+            origEnd: splitEnd,
+            original: `${current.text}${followingWord}`,
+            replacement: `. ${followingWord[0].toUpperCase()}${followingWord.slice(1)}`,
+            category: "ai-tell",
+            operation: "em-dash-downgrade",
+            attributionKind: "heuristic",
+            citation: FORMATTING_EM_DASH_CITATION,
+            probability: Number(formattingProbability.toFixed(3))
+          });
+        } else if (!overlapsClaimed(origStart, commaEnd, claimed)) {
+          claimed.push({ start: origStart, end: commaEnd });
+          edits.push({
+            origStart,
+            origEnd: commaEnd,
+            original: current.text,
+            replacement: ", ",
+            category: "ai-tell",
+            operation: "em-dash-downgrade",
+            attributionKind: "heuristic",
+            citation: FORMATTING_EM_DASH_CITATION,
+            probability: Number(formattingProbability.toFixed(3))
+          });
+        }
       }
       SMART_QUOTE_RE.lastIndex = 0;
       let quoteMatch;
@@ -169,9 +300,15 @@ function collectAiTellEdits(spans, rng, lexicalProbability, formattingProbabilit
         if (rng() >= formattingProbability) {
           continue;
         }
+        const origStart = span.start + quoteMatch.index;
+        const origEnd = origStart + 1;
+        if (overlapsClaimed(origStart, origEnd, claimed)) {
+          continue;
+        }
+        claimed.push({ start: origStart, end: origEnd });
         edits.push({
-          origStart: span.start + quoteMatch.index,
-          origEnd: span.start + quoteMatch.index + 1,
+          origStart,
+          origEnd,
           original: quoteMatch[0],
           replacement: flattenSmartQuote(quoteMatch[0]),
           category: "ai-tell",
@@ -231,32 +368,32 @@ var PRESETS = {
   "monday-9am": {
     id: "monday-9am",
     label: "Monday 9am",
-    shortDescription: "Fresh coffee, careful typing (~0.55% UER)",
-    targetUer: 55e-4,
-    aiTellProbability: 0.55,
-    formattingHeuristicProbability: 0.55,
-    punctuationRateMultiplier: 0.45,
-    punctuationHeuristicProbability: 0.25
+    shortDescription: "Light proofread, careful typing (~0.20% UER)",
+    targetUer: 2e-3,
+    aiTellProbability: 0.15,
+    formattingHeuristicProbability: 0.15,
+    punctuationRateMultiplier: 0.15,
+    punctuationHeuristicProbability: 0.08
   },
   "wednesday-2pm": {
     id: "wednesday-2pm",
     label: "Wednesday 2pm",
-    shortDescription: "Dhakal et al. population mean (~1.17% UER)",
-    targetUer: 0.0117,
-    aiTellProbability: 0.8,
-    formattingHeuristicProbability: 0.8,
-    punctuationRateMultiplier: 0.85,
-    punctuationHeuristicProbability: 0.5
+    shortDescription: "Casual draft, mild typos (~0.50% UER)",
+    targetUer: 5e-3,
+    aiTellProbability: 0.35,
+    formattingHeuristicProbability: 0.35,
+    punctuationRateMultiplier: 0.35,
+    punctuationHeuristicProbability: 0.2
   },
   "friday-5pm": {
     id: "friday-5pm",
     label: "Friday 5pm",
-    shortDescription: "90th percentile, mentally logged off (~2.66% UER)",
-    targetUer: 0.0266,
-    aiTellProbability: 0.95,
-    formattingHeuristicProbability: 0.95,
-    punctuationRateMultiplier: 1.45,
-    punctuationHeuristicProbability: 0.8
+    shortDescription: "Dhakal et al. raw typing mean (~1.17% UER)",
+    targetUer: 0.0117,
+    aiTellProbability: 0.65,
+    formattingHeuristicProbability: 0.65,
+    punctuationRateMultiplier: 0.65,
+    punctuationHeuristicProbability: 0.38
   }
 };
 var DEFAULT_PRESET = "wednesday-2pm";
@@ -1191,7 +1328,9 @@ function runPipeline(input, options, corpus) {
       toggles,
       edits: [],
       stats: {
+        editCount: 0,
         mistakeCount: 0,
+        aiTellCount: 0,
         wordCount,
         mutableCharCount,
         stage4LevenshteinDistance: 0,
@@ -1273,6 +1412,10 @@ function runPipeline(input, options, corpus) {
   }
   output += input.slice(inputCursor);
   const stage4Uer = mutableCharCount > 0 ? stage4LevenshteinDistance / mutableCharCount : 0;
+  const aiTellCount = outputEdits.filter(
+    (edit) => edit.category === "ai-tell"
+  ).length;
+  const mistakeCount = outputEdits.length - aiTellCount;
   return {
     input,
     output,
@@ -1281,7 +1424,9 @@ function runPipeline(input, options, corpus) {
     toggles,
     edits: outputEdits,
     stats: {
-      mistakeCount: outputEdits.length,
+      editCount: outputEdits.length,
+      mistakeCount,
+      aiTellCount,
       wordCount,
       mutableCharCount,
       stage4LevenshteinDistance,
@@ -1398,7 +1543,7 @@ function parseArgs(argv) {
 function formatDiffOutput(result) {
   const lines = [
     `--- original`,
-    `+++ humanized (level=${result.level} seed=${result.seed} edits=${result.stats.mistakeCount})`
+    `+++ humanized (level=${result.level} seed=${result.seed} edits=${result.stats.editCount} mistakes=${result.stats.mistakeCount} ai-tells=${result.stats.aiTellCount})`
   ];
   const origLines = result.input.split("\n");
   const outLines = result.output.split("\n");
