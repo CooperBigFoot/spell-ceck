@@ -22,8 +22,9 @@ describe("spell-ceck web application", () => {
     expect(
       screen.getByText(/npx skills add CooperBigFoot\/spell-ceck/i),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Kobak, González-Márquez/i)).toBeInTheDocument();
-    expect(screen.getByText(/Dhakal, Feit, Kristensson/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /136 million keystrokes/i }),
+    ).toHaveAttribute("href", "https://doi.org/10.1145/3173574.3174220");
   });
 
   it("keeps the active seed while editing or toggling options, and advances seed on Humanize text click", () => {
@@ -155,29 +156,29 @@ describe("spell-ceck web application", () => {
     expect(textarea.value).not.toBe(firstExample);
   });
 
-  it("renders Methodology as an editorial mini-paper with native MathML equations, live corpus stats, and numbered references", () => {
+  it("renders Methodology as an approachable prose guide with inline paper hyperlinks, no equations, and live corpus stats", () => {
     const { container } = render(<App />);
 
     const methodology = container.querySelector("#methodology");
     expect(methodology).not.toBeNull();
     expect(methodology!.querySelectorAll(".paper-card").length).toBe(0);
     expect(methodology!.querySelectorAll(".callout-box").length).toBe(0);
+    expect(methodology!.querySelectorAll("math").length).toBe(0);
+    expect(methodology!.querySelectorAll(".paper-references").length).toBe(0);
 
-    const mathNodes = methodology!.querySelectorAll("math");
-    expect(mathNodes.length).toBeGreaterThanOrEqual(4);
+    const paperHrefs = Array.from(methodology!.querySelectorAll("a")).map((a) =>
+      a.getAttribute("href"),
+    );
+    expect(paperHrefs).toContain("https://doi.org/10.1126/sciadv.adt3813");
+    expect(paperHrefs).toContain("https://www.jstor.org/stable/20457033");
+    expect(paperHrefs).toContain("https://doi.org/10.1145/3173574.3174220");
+    expect(paperHrefs).toContain("https://aclanthology.org/2020.lrec-1.835/");
+    expect(paperHrefs).toContain("https://doi.org/10.1145/146370.146380");
 
-    expect(methodology!.textContent).toMatch(/Stage 0/i);
     expect(methodology!.textContent).toMatch(/formatting heuristics/i);
     expect(methodology!.textContent).toMatch(/punctuation heuristics/i);
     expect(methodology!.textContent).toMatch(/scripts\/build-corpus\.py/i);
     expect(methodology!.textContent).toMatch(/3\.3%/);
-
-    const refItems = methodology!.querySelectorAll(".paper-references li");
-    expect(refItems.length).toBe(5);
-    expect(refItems[0]!.textContent).toMatch(/Kobak, González-Márquez/i);
-    expect(refItems[1]!.textContent).toMatch(/Lunsford & Lunsford/i);
-    expect(refItems[2]!.textContent).toMatch(/Dhakal, Feit, Kristensson/i);
-    expect(refItems[3]!.textContent).toMatch(/Hagiwara & Mita/i);
-    expect(refItems[4]!.textContent).toMatch(/Kukich/i);
+    expect(methodology!.querySelector("figure")).not.toBeNull();
   });
 });

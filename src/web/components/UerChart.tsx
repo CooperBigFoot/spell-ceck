@@ -140,7 +140,7 @@ export function UerChart() {
           fontWeight="600"
           fontFamily="JetBrains Mono, monospace"
         >
-          Character-level Uncorrected Error Rate (Stage 4 spelling typos)
+          Share of characters left mistyped (spelling typos)
         </text>
 
         {markers.map((marker) => {
@@ -191,8 +191,8 @@ export function UerChart() {
         })}
       </svg>
       <figcaption className="uer-figure-caption">
-        Empirical Uncorrected Error Rate distribution from Dhakal et al. (ACM
-        CHI 2018) with the three preset targets marked.
+        Share of characters left mistyped after normal backspacing, based on 136
+        million keystrokes across 168,000 typists.
       </figcaption>
     </figure>
   );
