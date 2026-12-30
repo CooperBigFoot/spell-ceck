@@ -1,10 +1,14 @@
-import mascotUrl from "../../assets/mascot.svg";
+import { HeroMascot } from "./components/HeroMascot";
 import { Methodology } from "./components/Methodology";
 import { SkillSection } from "./components/SkillSection";
 import { SquiggleWord } from "./components/SquiggleWord";
+import { ThemeToggle } from "./components/ThemeToggle";
 import { Workbench } from "./components/Workbench";
+import { useTheme } from "./theme";
 
 export function App() {
+  const { theme, toggleTheme } = useTheme();
+
   return (
     <div className="page-shell">
       <header className="top-nav">
@@ -12,14 +16,17 @@ export function App() {
           <span>spell-</span>
           <SquiggleWord>ceck</SquiggleWord>
         </a>
-        <nav className="nav-links" aria-label="Primary navigation">
-          <a href="#methodology" className="nav-link">
-            Methodology
-          </a>
-          <a href="#skill" className="nav-cta">
-            &lt;/&gt; Get the skill
-          </a>
-        </nav>
+        <div className="nav-actions">
+          <nav className="nav-links" aria-label="Primary navigation">
+            <a href="#methodology" className="nav-link">
+              Methodology
+            </a>
+            <a href="#skill" className="nav-cta">
+              &lt;/&gt; Get the skill
+            </a>
+          </nav>
+          <ThemeToggle theme={theme} onToggle={toggleTheme} />
+        </div>
       </header>
 
       <main id="top" className="main-content">
@@ -35,13 +42,7 @@ export function App() {
             </p>
           </div>
           <div className="hero-mascot-wrap">
-            <img
-              src={mascotUrl}
-              alt="spell-ceck rubber-hose cartoon mechanical keycap mascot sprinting right"
-              className="hero-mascot"
-              width={320}
-              height={240}
-            />
+            <HeroMascot />
           </div>
         </section>
 

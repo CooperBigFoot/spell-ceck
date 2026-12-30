@@ -13,9 +13,14 @@ describe("spell-ceck web application", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       "Make AI sound humna.",
     );
-    expect(
-      screen.getByAltText(/rubber-hose cartoon mechanical keycap mascot/i),
-    ).toBeInTheDocument();
+    const mascot = screen.getByRole("img", {
+      name: /rubber-hose cartoon mechanical keycap mascot/i,
+    });
+    expect(mascot.tagName.toLowerCase()).toBe("svg");
+    expect(mascot.querySelector("#body-outline")).not.toBeNull();
+    expect(mascot.querySelector("#speed-lines")).not.toBeNull();
+    expect(mascot.querySelector("#emphasis-lines")).not.toBeNull();
+    expect(mascot.querySelector("#shadow")).not.toBeNull();
     expect(screen.getByTestId("mistake-count").textContent).toMatch(
       /\d+ mistakes? added/,
     );
@@ -180,5 +185,14 @@ describe("spell-ceck web application", () => {
     expect(methodology!.textContent).toMatch(/scripts\/build-corpus\.py/i);
     expect(methodology!.textContent).toMatch(/3\.3%/);
     expect(methodology!.querySelector("figure")).not.toBeNull();
+
+    const chartSvg = methodology!.querySelector(".uer-chart-svg");
+    expect(chartSvg).not.toBeNull();
+    const chartMarkup = chartSvg!.outerHTML;
+    expect(chartMarkup).not.toMatch(/#[0-9a-f]{3,6}/i);
+    expect(chartMarkup).toContain("var(--ink)");
+    expect(chartMarkup).toContain("var(--teal)");
+    expect(chartMarkup).toContain("var(--terracotta)");
+    expect(chartMarkup).toContain("var(--bg-paper)");
   });
 });
